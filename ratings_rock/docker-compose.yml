@@ -1,4 +1,4 @@
-version: "3.5"
+name: app-center-ratings
 
 services:
   db:
@@ -10,7 +10,7 @@ services:
     environment:
       POSTGRES_USER: "postgres"
       POSTGRES_PASSWORD: "@1234"
-      PGPASSWORD: "@1234" # Used by "sudo make db-shell"
+      PGPASSWORD: "@1234" # Used by "just db-shell"
       MIGRATION_USER: "migration_user"
       MIGRATION_PASSWORD: "strongpassword"
       SERVICE_USER: "service"
