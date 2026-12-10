@@ -2,6 +2,7 @@
 ignore = [
     { id = "RUSTSEC-2023-0071", reason = "rsa is only in Cargo.lock through sqlx's mysql backend, which is never compiled" },
     { id = "RUSTSEC-2026-0459", reason = "libsqlite3-sys is only in Cargo.lock through sqlx's sqlite backend, which is never compiled" },
+    { id = "RUSTSEC-2025-0134", reason = "tonic depends on old archived repository; thankfully the latest rustls-pemfile forwards to an actual working version of the crate; it will disappear from dep tree once tonic is replaced with grpc" }
 ]
 
 [licenses]
@@ -12,7 +13,7 @@ allow = [
     "BSD-3-Clause",
     "ISC",
     "Unicode-3.0",
-    "GPL-3.0-or-later",
+    "GPL-3.0-only",
     "Zlib",
     "CDLA-Permissive-2.0", # webpki infra
 ]
