@@ -12,7 +12,7 @@ updates:
       actions:
         patterns: ["*"]
   - package-ecosystem: "cargo"
-    directories: ["/", "/mock_server"]
+    directories: ["/ratings_rock", "/mock_server"]
     schedule:
       interval: "monthly"
     # Also update crates that only appear in Cargo.lock
