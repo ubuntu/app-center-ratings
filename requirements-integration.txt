@@ -30,6 +30,7 @@ protobuf==7.36.2
     # via grpcio-tools
 pydantic==2.14.3
     # via
+    #   -r requirements.in
     #   -c requirements-dev.txt
     #   opcli
 pydantic-core==2.50.4

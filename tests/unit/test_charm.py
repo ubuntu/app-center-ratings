@@ -9,7 +9,6 @@ from urllib.parse import parse_qs, unquote, urlsplit
 import ops
 import pytest
 import yaml
-from charms.data_platform_libs.v0.data_interfaces import DatabaseRequires
 from charms.traefik_k8s.v0.traefik_route import TraefikRouteRequirer
 from ops import pebble
 from ops.testing import ActionFailed, Harness
@@ -108,9 +107,10 @@ def assert_stopped(h):
 
 def test_official_database_request_is_dedicated_unprivileged(harness):
     relation_id = database(harness)
-    assert isinstance(harness.charm.database, DatabaseRequires)
     data = harness.get_relation_data(relation_id, harness.model.app.name)
     assert data["database"] == "ratings"
+    assert "requests" not in data
+    assert "version" not in data
     assert "extra-user-roles" not in data
     assert "username" in json.loads(data["requested-secrets"])
     assert "password" not in harness.get_relation_data(
@@ -521,7 +521,7 @@ def test_database_relation_removal_drops_stale_config_and_can_recover(harness):
     relation_id = database(harness)
     mark_ready(harness)
     with patch(
-        "charm.DatabaseRequirerData.fetch_relation_data",
+        "charm.RatingsCharm._database_data",
         side_effect=AssertionError("must not fetch on broken"),
     ):
         harness.remove_relation(relation_id)
@@ -813,7 +813,7 @@ def test_invalid_database_name_logs_rejection_without_raw_config(harness, caplog
     database(harness)
 
     assert "configured_name_present=True" in caplog.text
-    assert "database_request decision=skip_library_request" in caplog.text
+    assert "database_request decision=publish" not in caplog.text
     assert "reconcile result=blocked reason=database-name must contain" in caplog.text
     assert "invalid/private-name" not in caplog.text
 
@@ -848,7 +848,7 @@ def test_programming_errors_are_not_hidden(harness):
 
 
 def test_unknown_model_errors_are_not_hidden(harness):
-    with patch("charm.DatabaseRequirerData.fetch_relation_data", side_effect=ops.ModelError("bug")):
+    with patch("charm.RatingsCharm._database_data", side_effect=ops.ModelError("bug")):
         with pytest.raises(ops.ModelError, match="bug"):
             database(harness)
 
@@ -856,7 +856,7 @@ def test_unknown_model_errors_are_not_hidden(harness):
 def test_pending_secret_permissions_stops_workload(harness):
     database(harness)
     with patch(
-        "charm.DatabaseRequirerData.fetch_relation_data",
+        "charm.RatingsCharm._database_data",
         side_effect=ops.ModelError("permission denied"),
     ):
         harness.charm.on.update_status.emit()
