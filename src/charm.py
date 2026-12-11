@@ -12,7 +12,7 @@ from typing import cast
 from urllib.parse import quote, urlencode, urlsplit
 
 import ops
-from charms.data_platform_libs.v0.data_interfaces import DatabaseRequirerData, DatabaseRequires
+from charms.data_platform_libs.v1.data_interfaces import OpsRelationRepository, SecretGroup
 from charms.loki_k8s.v1.loki_push_api import LogForwarder
 from charms.traefik_k8s.v0.traefik_route import TraefikRouteRequirer
 from ops import pebble
@@ -22,6 +22,16 @@ logger = logging.getLogger(__name__)
 SERVICE = "ratings"
 PORT = 8080
 DATABASE = "ratings"
+DATABASE_SECRET_FIELDS = (
+    "username",
+    "password",
+    "tls",
+    "tls-ca",
+    "uris",
+    "read-only-uris",
+    "entity-name",
+    "entity-password",
+)
 PEERS = "ratings-peers"
 INGRESS = "traefik-route"
 JWT_LABEL = "ratings-jwt"
@@ -92,22 +102,6 @@ def postgres_uri(data: dict[str, str], database_name: str = DATABASE) -> tuple[s
     return f"postgresql://{username}:{password}@{endpoint}/{database_path}?{urlencode(query)}", ca
 
 
-class RatingsDatabaseRequires(DatabaseRequires):
-    """Guard the library's eager relation-created request before it can retarget a database."""
-
-    def _on_relation_created_event(self, event: ops.RelationCreatedEvent) -> None:
-        try:
-            cast("RatingsCharm", self.charm)._request_database()
-        except ConfigurationError as exc:
-            # The charm's subsequent handler reports Blocked and stops the workload.
-            logger.info("database_request decision=skip_library_request reason=%s", exc)
-            return
-        logger.info(
-            "database_request decision=allow_library_handler relation_id=%d", event.relation.id
-        )
-        super()._on_relation_created_event(event)
-
-
 class RatingsTraefikRouteRequirer(TraefikRouteRequirer):
     """Scope the library's cached relation to its lifetime, even in a long-lived Harness."""
 
@@ -126,13 +120,6 @@ class RatingsCharm(ops.CharmBase):
         if dispatch := os.environ.get("JUJU_DISPATCH_PATH"):
             logger.info("dispatch path=%s", dispatch)
         self.container = self.unit.get_container(SERVICE)
-        try:
-            requested_database = validate_database_name(cast(str, self.config["database-name"]))
-        except ConfigurationError:
-            # The library publishes during relation-created, before reconciliation.
-            # An empty value avoids requesting any database for invalid configuration.
-            requested_database = ""
-        self.database = RatingsDatabaseRequires(self, "database", database_name=requested_database)
         self.log_forwarder = LogForwarder(self, relation_name="logging", forward_alert_rules=False)
         self.traefik_route: RatingsTraefikRouteRequirer | None = None
         for event in (
@@ -252,7 +239,6 @@ class RatingsCharm(ops.CharmBase):
         return self.model.get_secret(id=secret_id)
 
     def _request_database(self) -> None:
-        self.database.database = ""
         configured_name = cast(str, self.config["database-name"])
         relations = self.model.relations["database"]
         logger.info(
@@ -275,7 +261,6 @@ class RatingsCharm(ops.CharmBase):
                 "database-name cannot change while database is related; "
                 "restore the previous value and plan any database move separately"
             )
-        self.database.database = database_name
         if not self.unit.is_leader():
             logger.info("database_request decision=skip_publish reason=not_leader")
             return
@@ -290,13 +275,34 @@ class RatingsCharm(ops.CharmBase):
         for relation in relations:
             # Also initialise a relation that was created before this unit became leader.
             logger.info("database_request decision=publish relation_id=%d", relation.id)
-            self.database.update_relation_data(
-                relation.id,
+            # Keep the v0 wire contract: providers may not support v1's requests envelope.
+            relation.data[self.app].update(
                 {
                     "database": database_name,
-                    "requested-secrets": json.dumps(self.database.remote_secret_fields),
-                },
+                    "requested-secrets": json.dumps(DATABASE_SECRET_FIELDS),
+                }
             )
+
+    def _database_data(self, relation: ops.Relation) -> dict[str, str]:
+        if relation.app is None:
+            return {}
+        repository = OpsRelationRepository(self.model, relation, relation.app)
+        data = repository.get_fields(
+            "username", "password", "endpoints", "database", "tls", "tls-ca"
+        )
+        for group, fields in (("user", ("username", "password")), ("tls", ("tls", "tls-ca"))):
+            uri = repository.get_field(f"secret-{group}")
+            if not uri:
+                continue
+            secret = repository.get_secret(SecretGroup(group), uri)
+            if not secret:
+                raise ops.SecretNotFoundError("Database relation secret is unavailable")
+            content = secret.get_content()
+            for field in fields:
+                data.pop(field, None)
+                if field in content:
+                    data[field] = content[field]
+        return data
 
     def _configuration(self) -> tuple[dict[str, str], str | None, ops.StatusBase | None]:
         database_name = validate_database_name(cast(str, self.config["database-name"]))
@@ -354,16 +360,7 @@ class RatingsCharm(ops.CharmBase):
         peer = self.model.get_relation(PEERS)
         if not self.unit.is_leader() and (not peer or not peer.data[self.app].get("database-name")):
             return {}, None, ops.WaitingStatus("Waiting for leader to confirm database-name")
-        # Use a fresh public data accessor: credentials/TLS come from Juju secrets
-        # where negotiated. Avoid retaining a stale library cache across nested events.
-        data = (
-            DatabaseRequirerData(self.model, "database", database_name)
-            .fetch_relation_data(
-                [relations[0].id],
-                ["username", "password", "endpoints", "database", "tls", "tls-ca"],
-            )
-            .get(relations[0].id, {})
-        )
+        data = self._database_data(relations[0])
         logger.info(
             "database_data relation_id=%d username_present=%s password_present=%s "
             "endpoints_present=%s database_present=%s tls_flag_present=%s tls_ca_present=%s",
@@ -626,7 +623,7 @@ class RatingsCharm(ops.CharmBase):
             logger.info("secret_changed decision=reconcile source=jwt")
             self._reconcile()
             return
-        # DatabaseRequires v0 does not emit credential-rotation events for PostgreSQL.
+        # The charm owns reconciliation for the legacy PostgreSQL wire contract.
         # Refresh only a secret referenced by this database relation, then read through
         # the official data accessor. No credentials are copied into peer databags.
         for relation in self.model.relations["database"]:

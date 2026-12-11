@@ -388,14 +388,16 @@ The charm does not disable SQLx checksum checks or repair migration records.
 Unmodified, tracked Canonical libraries are pinned by commit, `LIBID`, API/patch,
 and SHA-256 in `libraries.lock.json`:
 
-- `charms.data_platform_libs.v0.data_interfaces`, **API 0 / patch 62**, commit
-  `87e246a5392e9d3dd5c084a824a83c4bc1c34b77`; `PYDEPS`: `ops>=2.0.0`.
+- `charms.data_platform_libs.v1.data_interfaces`, **API 1 / patch 4**, commit
+  `87e246a5392e9d3dd5c084a824a83c4bc1c34b77`; `PYDEPS`: `ops>=2.0.0`,
+  `pydantic>=2.11`. The charm uses v1 locally but retains the v0 PostgreSQL
+  relation wire format for existing providers.
 - `charms.loki_k8s.v1.loki_push_api`, **API 1 / patch 35**, commit
   `dbc2e7d78fcde4be11ae5328e7c882904befadf3`; `PYDEPS`: `cosl`.
-- `charms.traefik_k8s.v0.traefik_route`, **API 0 / patch 7**, commit
-  `99734ac72fda56b8d6138e411af343bc76c1fb9f`, `LIBID`
+- `charms.traefik_k8s.v0.traefik_route`, **API 0 / patch 8**, commit
+  `f96b7bca1945eec2a640f1c0e9c845743235af82`, `LIBID`
   `f0d93d2bdf354b99a527463a9c49fce3`, SHA-256
-  `c727ee26196f9604a7d77cadbaa7bd26d8dfd82d246dc7310e0257e838704c09`.
+  `9877f00c4fa9ac0f2a4d2535986dbbc7b7a0f73628a6175958459e1e60aeb288`.
   This pinned upstream file has **no `PYDEPS` declaration**; its `ops` and `yaml`
   imports are already supplied by the existing locked dependencies.
 
@@ -414,8 +416,9 @@ implementation remains in `canonical/container-runner-operator` under its origin
 license. The repository's Canonical CLA policy still applies; see
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
-`requirements.in` pins **Ops 2.23.2** and **cosl 1.11.3**. `requirements.txt` pins
-all 14 runtime packages, including cosl's pydantic, diskcache, tenacity, PyYAML,
+`requirements.in` pins **Ops 2.23.2** and **cosl 1.11.3** and declares **Pydantic
+2.11+** for `data_interfaces`. `requirements.txt` pins all 14 runtime packages,
+including diskcache, tenacity, PyYAML,
 and typing dependencies and Ops' websocket/import metadata/OpenTelemetry API
 dependencies. The latter is an Ops dependency, not a tracing integration.
 Charmcraft uses strict dependency resolution; `pydantic-core` is binary-installed.

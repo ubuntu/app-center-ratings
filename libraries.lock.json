@@ -1,14 +1,15 @@
 [
   {
-    "path": "lib/charms/data_platform_libs/v0/data_interfaces.py",
-    "source": "https://raw.githubusercontent.com/canonical/data-platform-libs/87e246a5392e9d3dd5c084a824a83c4bc1c34b77/lib/charms/data_platform_libs/v0/data_interfaces.py",
+    "path": "lib/charms/data_platform_libs/v1/data_interfaces.py",
+    "source": "https://raw.githubusercontent.com/canonical/data-platform-libs/87e246a5392e9d3dd5c084a824a83c4bc1c34b77/lib/charms/data_platform_libs/v1/data_interfaces.py",
     "commit": "87e246a5392e9d3dd5c084a824a83c4bc1c34b77",
-    "sha256": "7ce20ee20e555a42c1b61502d132cf915fc6a1dded216d30a809b5d833aaaea6",
+    "sha256": "a4384cb1c6160578d4060a0952259d29d4aaa9b38be1350e8703fbc6196a65b9",
     "LIBID": "6c3e6b6680d64e9c89e611d1a15f65be",
-    "LIBAPI": 0,
-    "LIBPATCH": 62,
+    "LIBAPI": 1,
+    "LIBPATCH": 4,
     "PYDEPS": [
-      "ops>=2.0.0"
+      "ops>=2.0.0",
+      "pydantic>=2.11"
     ]
   },
   {
@@ -25,11 +26,11 @@
   },
   {
     "path": "lib/charms/traefik_k8s/v0/traefik_route.py",
-    "source": "https://raw.githubusercontent.com/canonical/traefik-k8s-operator/99734ac72fda56b8d6138e411af343bc76c1fb9f/lib/charms/traefik_k8s/v0/traefik_route.py",
-    "commit": "99734ac72fda56b8d6138e411af343bc76c1fb9f",
-    "sha256": "c727ee26196f9604a7d77cadbaa7bd26d8dfd82d246dc7310e0257e838704c09",
+    "source": "https://raw.githubusercontent.com/canonical/traefik-k8s-operator/f96b7bca1945eec2a640f1c0e9c845743235af82/lib/charms/traefik_k8s/v0/traefik_route.py",
+    "commit": "f96b7bca1945eec2a640f1c0e9c845743235af82",
+    "sha256": "9877f00c4fa9ac0f2a4d2535986dbbc7b7a0f73628a6175958459e1e60aeb288",
     "LIBID": "f0d93d2bdf354b99a527463a9c49fce3",
     "LIBAPI": 0,
-    "LIBPATCH": 7
+    "LIBPATCH": 8
   }
 ]

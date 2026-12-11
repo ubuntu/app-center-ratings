@@ -15,7 +15,9 @@ ops==2.23.2
     #   -r requirements.in
     #   cosl
 pydantic==2.14.3
-    # via cosl
+    # via
+    #   -r requirements.in
+    #   cosl
 pydantic-core==2.50.4
     # via pydantic
 pyyaml==6.0.3

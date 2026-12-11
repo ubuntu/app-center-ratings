@@ -23,7 +23,9 @@ packaging==26.3
 pluggy==1.7.0
     # via pytest
 pydantic==2.14.3
-    # via cosl
+    # via
+    #   -r requirements.in
+    #   cosl
 pydantic-core==2.50.4
     # via pydantic
 pytest==8.3.5
