@@ -304,7 +304,7 @@ publish:
     charmcraft pack
     charmcraft login
     charmcraft upload ./app-center-ratings_amd64.charm # Revision X of ...
-    charmcraft release app-center-ratings --revision=X --resource=ratings-image:1 --channel=latest/edge
+    charmcraft release app-center-ratings --revision=X --resource=ratings-image:2 --channel=latest/edge
 
 publish-rock: #rock
     #!/usr/bin/env bash

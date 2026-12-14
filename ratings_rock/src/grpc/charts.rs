@@ -30,6 +30,7 @@ impl ChartService {
 
 #[tonic::async_trait]
 impl chart_server::Chart for ChartService {
+    #[tracing::instrument(level = "debug", skip_all)]
     async fn get_chart(
         &self,
         request: Request<GetChartRequest>,

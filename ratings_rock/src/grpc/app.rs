@@ -11,9 +11,9 @@ use crate::{
     },
     ratings::{Chart, Rating, get_snap_name},
 };
-use std::{error::Error, sync::Arc};
+use std::{error::Error, sync::Arc, time::Instant};
 use tonic::{Request, Response, Status};
-use tracing::error;
+use tracing::{debug, error};
 
 const MAX_BULK_RATINGS_IDS: usize = 250;
 
@@ -31,6 +31,7 @@ impl RatingService {
 
 #[tonic::async_trait]
 impl App for RatingService {
+    #[tracing::instrument(level = "debug", skip_all)]
     async fn get_rating(
         &self,
         request: Request<GetRatingRequest>,
@@ -41,7 +42,12 @@ impl App for RatingService {
         }
 
         // Return the connection before fetching the snap name over HTTP.
+        let started = Instant::now();
         let summary = VoteSummary::get_by_snap_id(&snap_id, conn!()).await;
+        debug!(
+            elapsed_ms = started.elapsed().as_millis() as u64,
+            "Rating DB read finished"
+        );
         match summary {
             Ok(votes) => {
                 let Rating {
@@ -84,6 +90,7 @@ impl App for RatingService {
         }
     }
 
+    #[tracing::instrument(level = "debug", skip_all)]
     async fn get_bulk_ratings(
         &self,
         request: Request<GetBulkRatingsRequest>,
@@ -103,6 +110,7 @@ impl App for RatingService {
 
         const TIMEFRAME: Timeframe = Timeframe::Month;
 
+        let started = Instant::now();
         let vote_summaries = VoteSummary::get_by_snap_ids(&snap_ids, TIMEFRAME, conn!())
             .await
             .map_err(|e| {
@@ -110,6 +118,11 @@ impl App for RatingService {
                 Status::unknown("Internal server error")
             })?;
 
+        debug!(
+            elapsed_ms = started.elapsed().as_millis() as u64,
+            snap_count = snap_ids.len(),
+            "Bulk ratings DB read finished"
+        );
         let chart = Chart::new(TIMEFRAME, vote_summaries.into_iter().collect());
 
         let ratings = populate_chart_data_with_names(&self.ctx, chart.data).await?;

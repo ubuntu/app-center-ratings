@@ -9,6 +9,8 @@ pub use categories::update_categories;
 pub use charts::{Chart, ChartData};
 pub use rating::{Rating, RatingsBand, calculate_band};
 use serde::{Deserialize, de::DeserializeOwned};
+use std::time::Instant;
+use tracing::debug;
 
 #[derive(thiserror::Error, Debug)]
 pub enum Error {
@@ -40,18 +42,35 @@ async fn get_json<T: DeserializeOwned>(
     query: &[(&str, &str)],
     client: &reqwest::Client,
 ) -> Result<T, Error> {
-    let s = client
-        .get(url)
-        .header("User-Agent", "ratings-service")
-        .header("Snap-Device-Series", 16) // FIXME: Magic number.
-        .query(query)
-        .send()
-        .await?
-        .error_for_status()?
-        .text()
-        .await?;
-
-    Ok(serde_json::from_str(&s)?)
+    let started = Instant::now();
+    debug!("Starting Snap Store HTTP request");
+    let result: Result<T, Error> = async {
+        let response = client
+            .get(url)
+            .header("User-Agent", "ratings-service")
+            .header("Snap-Device-Series", 16) // FIXME: Magic number.
+            .query(query)
+            .send()
+            .await
+            .and_then(reqwest::Response::error_for_status)
+            .map_err(reqwest::Error::without_url)?;
+        let body = response.text().await.map_err(reqwest::Error::without_url)?;
+        Ok(serde_json::from_str(&body)?)
+    }
+    .await;
+    let elapsed_ms = started.elapsed().as_millis() as u64;
+    match &result {
+        Ok(_) => debug!(elapsed_ms, "Snap Store HTTP request completed"),
+        Err(Error::SnapcraftIo(err)) => debug!(
+            elapsed_ms,
+            status = err.status().map(|status| status.as_u16()),
+            timed_out = err.is_timeout(),
+            connect_error = err.is_connect(),
+            "Snap Store HTTP request failed"
+        ),
+        Err(_) => debug!(elapsed_ms, "Snap Store response could not be decoded"),
+    }
+    result
 }
 
 #[cfg_attr(

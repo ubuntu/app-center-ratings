@@ -32,6 +32,7 @@ impl UserService {
 
 #[tonic::async_trait]
 impl user_server::User for UserService {
+    #[tracing::instrument(level = "debug", skip_all)]
     async fn authenticate(
         &self,
         request: Request<AuthenticateRequest>,
@@ -56,6 +57,7 @@ impl user_server::User for UserService {
         }
     }
 
+    #[tracing::instrument(level = "debug", skip_all)]
     async fn delete(&self, mut request: Request<()>) -> Result<Response<()>, Status> {
         let Claims {
             sub: client_hash, ..
@@ -72,6 +74,7 @@ impl user_server::User for UserService {
         }
     }
 
+    #[tracing::instrument(level = "debug", skip_all)]
     async fn vote(&self, mut request: Request<VoteRequest>) -> Result<Response<()>, Status> {
         let Claims { sub, .. } = claims(&mut request);
         let VoteRequest {
@@ -104,6 +107,7 @@ impl user_server::User for UserService {
         }
     }
 
+    #[tracing::instrument(level = "debug", skip_all)]
     async fn get_snap_votes(
         &self,
         mut request: Request<GetSnapVotesRequest>,

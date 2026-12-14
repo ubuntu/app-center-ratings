@@ -51,6 +51,23 @@ development, and the [Terraform module](../terraform/README.md) for the reusable
 application contract. [Publish the charm and rock](../doc/publishing.md) and
 [deploy to PS7 staging](../doc/deploy.md) separately; lab recipes do not target PS7.
 
+## Workload diagnostics
+
+To trace a failing request in Juju, temporarily set the Ratings charm's
+`rust-log` to `info,ratings=debug`, then reproduce the failure once. Restore the
+previous filter afterward. Read the Ratings workload logs from Pebble or Loki.
+`Waiting for DB connection` and `Acquired DB connection` bracket SQLx acquisition;
+failed acquisitions log pool size and idle counts even at `info`. The rating
+DB read timings include acquisition; Snap Store HTTP timings are logged separately.
+The added diagnostics omit URLs, credentials, and request payloads.
+
+A Rust panic emits a JSON error to stderr independently of `RUST_LOG`, with its
+thread and source location. The panic payload is omitted because it can contain
+secrets. Set `RUST_BACKTRACE=1` in the **process environment** to include a
+backtrace (it is not a charm config option). A panic in the main task exits the
+binary and triggers Pebble's restart policy; a panic in a spawned Tokio task
+can kill only that task, so check the log even if the process stays up.
+
 ## Dependencies
 
 For a native build on Ubuntu, install Rust, `gcc`, `libssl-dev`, `pkg-config`

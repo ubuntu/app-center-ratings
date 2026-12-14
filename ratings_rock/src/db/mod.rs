@@ -1,8 +1,9 @@
 use crate::Config;
 use sqlx::{Connection, PgPool, postgres::PgPoolOptions};
+use std::time::Instant;
 use thiserror::Error;
 use tokio::sync::OnceCell;
-use tracing::info;
+use tracing::{debug, info, warn};
 
 mod categories;
 mod user;
@@ -15,7 +16,7 @@ pub use vote::{Timeframe, Vote, VoteSummary};
 #[macro_export]
 macro_rules! conn {
     { } => {
-        &mut *($crate::db::get_pool().await?.acquire().await.map_err($crate::db::Error::from)?)
+        &mut *($crate::db::acquire_connection().await?)
     }
 }
 
@@ -51,11 +52,18 @@ const MAX_POOL_CONNECTIONS: u32 = 5;
 static POOL: OnceCell<PgPool> = OnceCell::const_new();
 
 pub async fn init_pool_from_uri(postgres_uri: &str) -> Result<PgPool> {
-    info!("Initialising DB connection pool");
-    let pool = PgPoolOptions::new()
-        .max_connections(MAX_POOL_CONNECTIONS)
-        .connect(postgres_uri)
-        .await?;
+    let options = PgPoolOptions::new().max_connections(MAX_POOL_CONNECTIONS);
+    info!(
+        max_connections = MAX_POOL_CONNECTIONS,
+        acquire_timeout_ms = options.get_acquire_timeout().as_millis() as u64,
+        "Initialising DB connection pool"
+    );
+    let started = Instant::now();
+    let pool = options.connect(postgres_uri).await?;
+    info!(
+        elapsed_ms = started.elapsed().as_millis() as u64,
+        "DB pool connected"
+    );
 
     Ok(pool)
 }
@@ -64,7 +72,12 @@ pub async fn init_pool_from_uri_and_migrate() -> Result<PgPool> {
     let config = Config::load()?;
     let pool = init_pool_from_uri(&config.postgres_uri).await?;
     info!("Running DB migrations");
+    let started = Instant::now();
     sqlx::migrate!("sql/migrations").run(&pool).await?;
+    info!(
+        elapsed_ms = started.elapsed().as_millis() as u64,
+        "DB migrations checked"
+    );
 
     Ok(pool)
 }
@@ -73,6 +86,31 @@ pub async fn get_pool() -> Result<&'static PgPool> {
     let pool = POOL.get_or_try_init(init_pool_from_uri_and_migrate).await?;
 
     Ok(pool)
+}
+
+pub async fn acquire_connection() -> Result<sqlx::pool::PoolConnection<sqlx::Postgres>> {
+    let pool = get_pool().await?;
+    let started = Instant::now();
+    let size_before = pool.size();
+    let idle_before = pool.num_idle();
+    debug!(size_before, idle_before, "Waiting for DB connection");
+    let result = pool.acquire().await;
+    let elapsed_ms = started.elapsed().as_millis() as u64;
+    match &result {
+        Ok(_) => debug!(elapsed_ms, "Acquired DB connection"),
+        Err(err) => warn!(
+            elapsed_ms,
+            size_before,
+            idle_before,
+            size_after = pool.size(),
+            idle_after = pool.num_idle(),
+            max_connections = pool.options().get_max_connections(),
+            pool_timed_out = matches!(err, sqlx::Error::PoolTimedOut),
+            pool_closed = matches!(err, sqlx::Error::PoolClosed),
+            "Failed to acquire DB connection"
+        ),
+    }
+    result.map_err(Into::into)
 }
 
 pub async fn check_db_conn() -> Result<()> {
