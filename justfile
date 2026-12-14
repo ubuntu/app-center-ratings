@@ -25,6 +25,10 @@ build:
     cargo build --release
 
 [working-directory: "ratings_rock"]
+clippy:
+    cargo clippy -- -D warnings
+
+[working-directory: "ratings_rock"]
 docker-build:
     docker build -f docker/prod/Dockerfile .
 

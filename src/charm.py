@@ -377,6 +377,12 @@ class RatingsCharm(ops.CharmBase):
                 ops.WaitingStatus("Waiting for database credentials and primary endpoint"),
             )
         uri, ca = postgres_uri(data, database_name)
+        # Juju exposes proxy settings to hooks; the Pebble workload needs the standard names.
+        proxy_environment = {
+            name: value
+            for name in ("HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY")
+            if (value := os.environ.get(f"JUJU_CHARM_{name}"))
+        }
         return (
             {
                 "APP_HOST": "0.0.0.0",
@@ -386,6 +392,7 @@ class RatingsCharm(ops.CharmBase):
                 "APP_SNAPCRAFT_IO_URI": url,
                 "RUST_LOG": rust_log,
                 "RUST_BACKTRACE": "1" if self.config["rust-backtrace"] else "0",
+                **proxy_environment,
             },
             ca,
             None,

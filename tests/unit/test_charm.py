@@ -490,6 +490,35 @@ def test_config_change_restarts_and_retains_jwt(harness):
     assert environment(harness)["APP_SNAPCRAFT_IO_URI"] == "http://store.local:8000/v2/"
 
 
+def test_juju_proxy_environment_reconciles_workload(harness, monkeypatch):
+    proxies = {
+        "HTTP_PROXY": "http://proxy.example:3128",
+        "HTTPS_PROXY": "http://proxy.example:3128",
+        "NO_PROXY": "localhost,.svc,.cluster.local",
+    }
+    for name in proxies:
+        monkeypatch.delenv(f"JUJU_CHARM_{name}", raising=False)
+    database(harness)
+    assert proxies.keys().isdisjoint(environment(harness))
+
+    for name, value in proxies.items():
+        monkeypatch.setenv(f"JUJU_CHARM_{name}", value)
+    with patch.object(ops.Container, "stop", autospec=True) as stop:
+        harness.charm.on.config_changed.emit()
+        harness.charm.on.update_status.emit()
+    stop.assert_called_once()
+    assert {name: environment(harness)[name] for name in proxies} == proxies
+
+    monkeypatch.setenv("JUJU_CHARM_HTTPS_PROXY", "http://new-proxy.example:3128")
+    monkeypatch.setenv("JUJU_CHARM_HTTP_PROXY", "")
+    monkeypatch.delenv("JUJU_CHARM_NO_PROXY")
+    with patch.object(ops.Container, "stop", autospec=True) as stop:
+        harness.charm.on.config_changed.emit()
+    stop.assert_called_once()
+    assert environment(harness)["HTTPS_PROXY"] == "http://new-proxy.example:3128"
+    assert {"HTTP_PROXY", "NO_PROXY"}.isdisjoint(environment(harness))
+
+
 def test_toggling_rust_backtrace_restarts_workload(harness):
     database(harness)
     for enabled, expected in ((True, "1"), (False, "0")):

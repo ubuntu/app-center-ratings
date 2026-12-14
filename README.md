@@ -177,7 +177,10 @@ Config options:
 - `snap-store-url`: defaults to `https://api.snapcraft.io/v2/`; must be an absolute
   HTTP(S) URL ending in `/`, with no credentials, query, or fragment. Requests
   from the service go to that URL: the default requires network access to the
-  public Snap Store.
+  public Snap Store. On models that use an egress proxy, the charm forwards
+  non-empty `juju-http-proxy`, `juju-https-proxy`, and `juju-no-proxy` settings
+  to the workload as `HTTP_PROXY`, `HTTPS_PROXY`, and `NO_PROXY`. Proxy changes
+  restart the workload on reconciliation.
 - `rust-log`: defaults to `info,sqlx=warn,hyper=warn,reqwest=warn`, passed as
   `RUST_LOG`. Non-empty single-line Rust EnvFilter directives are supported.
   Arbitrary EnvFilter grammar is interpreted by Rust, not reimplemented in
