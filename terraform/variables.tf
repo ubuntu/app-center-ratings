@@ -68,7 +68,7 @@ variable "constraints" {
 }
 
 variable "config" {
-  description = "Ratings charm configuration: database-name, snap-store-url, rust-log, and external-hostname. Defaults belong to the charm; no environment-specific database or hostname is selected here."
+  description = "Ratings charm configuration: database-name, snap-store-url, rust-log, rust-backtrace, and external-hostname. Defaults belong to the charm; no environment-specific database or hostname is selected here."
   type        = map(string)
   default     = {}
   nullable    = false

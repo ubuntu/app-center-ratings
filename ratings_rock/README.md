@@ -63,10 +63,12 @@ The added diagnostics omit URLs, credentials, and request payloads.
 
 A Rust panic emits a JSON error to stderr independently of `RUST_LOG`, with its
 thread and source location. The panic payload is omitted because it can contain
-secrets. Set `RUST_BACKTRACE=1` in the **process environment** to include a
-backtrace (it is not a charm config option). A panic in the main task exits the
-binary and triggers Pebble's restart policy; a panic in a spawned Tokio task
-can kill only that task, so check the log even if the process stays up.
+secrets. Run `juju config ratings rust-backtrace=true` to include a backtrace in
+panic logs. This restarts the workload; use `rust-backtrace=false` to turn it
+back off. When running the binary outside Juju, set `RUST_BACKTRACE=1` instead.
+A panic in the main task exits the binary and triggers Pebble's restart policy;
+a panic in a spawned Tokio task can kill only that task, so check the log even
+if the process stays up.
 
 ## Dependencies
 

@@ -55,6 +55,10 @@ config:
       type: string
       default: info,sqlx=warn,hyper=warn,reqwest=warn
       description: Rust tracing EnvFilter; verbose filters may log sensitive workload data.
+    rust-backtrace:
+      type: boolean
+      default: false
+      description: Include a backtrace in Rust panic logs. Changing this restarts the workload.
 actions:
   rotate-jwt-secret:
     description: |

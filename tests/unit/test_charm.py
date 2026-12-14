@@ -262,6 +262,7 @@ def test_configuration_and_port(harness):
     assert env["APP_PORT"] == "8080"
     assert env["APP_SNAPCRAFT_IO_URI"] == "https://api.snapcraft.io/v2/"
     assert env["RUST_LOG"] == "info,sqlx=warn,hyper=warn,reqwest=warn"
+    assert env["RUST_BACKTRACE"] == "0"
     assert not any(key.startswith("APP_TLS") for key in env)
     assert (
         env["APP_JWT_SECRET"]
@@ -483,6 +484,15 @@ def test_config_change_restarts_and_retains_jwt(harness):
     assert environment(harness)["APP_JWT_SECRET"] == jwt
     assert environment(harness)["RUST_LOG"] == "warn"
     assert environment(harness)["APP_SNAPCRAFT_IO_URI"] == "http://store.local:8000/v2/"
+
+
+def test_toggling_rust_backtrace_restarts_workload(harness):
+    database(harness)
+    for enabled, expected in ((True, "1"), (False, "0")):
+        with patch.object(ops.Container, "stop", autospec=True) as stop:
+            harness.update_config({"rust-backtrace": enabled})
+        stop.assert_called_once()
+        assert environment(harness)["RUST_BACKTRACE"] == expected
 
 
 @pytest.mark.parametrize(

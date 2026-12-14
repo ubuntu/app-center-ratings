@@ -385,6 +385,7 @@ class RatingsCharm(ops.CharmBase):
                 "APP_JWT_SECRET": jwt,
                 "APP_SNAPCRAFT_IO_URI": url,
                 "RUST_LOG": rust_log,
+                "RUST_BACKTRACE": "1" if self.config["rust-backtrace"] else "0",
             },
             ca,
             None,

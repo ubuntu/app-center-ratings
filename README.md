@@ -183,6 +183,8 @@ Config options:
   Arbitrary EnvFilter grammar is interpreted by Rust, not reimplemented in
   Python. Avoid verbose SQL/client debug filters: workload logs may then contain
   sensitive request data. Those logs are shared with COS when related.
+- `rust-backtrace`: defaults to `false`. Enable to include backtraces in Rust
+  panic logs. Changing this setting restarts the workload.
 
 The service receives:
 
@@ -193,6 +195,7 @@ APP_POSTGRES_URI=<relation-generated, percent-encoded SQLx URI>
 APP_JWT_SECRET=<application-owned Juju secret>
 APP_SNAPCRAFT_IO_URI=<snap-store-url>
 RUST_LOG=<rust-log>
+RUST_BACKTRACE=<1 if rust-backtrace is enabled, otherwise 0>
 ```
 
 ### Optional native gRPC ingress

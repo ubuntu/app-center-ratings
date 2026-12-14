@@ -84,7 +84,8 @@ released association alone may produce no Terraform change. [Verify both deploye
 revisions](../doc/deploy.md#3-review-apply-and-verify-the-staging-change) in Juju.
 
 Supported charm configuration includes `database-name`, `snap-store-url`,
-`rust-log` and `external-hostname`. Configuration defaults belong to the charm;
+`rust-log`, `rust-backtrace` (as `"true"` or `"false"`), and `external-hostname`.
+Configuration defaults belong to the charm;
 this module does not inject the staging SQL database or hostname. An empty
 `config` leaves those defaults in effect (including database name `ratings`).
 Set the approved [database name before relating](../doc/database-migrations.md);
