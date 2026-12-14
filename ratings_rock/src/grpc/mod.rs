@@ -1,16 +1,15 @@
 use crate::{
-    db,
+    Context, db,
     jwt::JwtVerifier,
     middleware::AuthLayer,
     proto::common::{ChartData as PbChartData, Rating as PbRating},
-    ratings::{get_snap_name, ChartData, Rating},
-    Context,
+    ratings::{ChartData, Rating, get_snap_name},
 };
 use futures::future::try_join_all;
 use std::{error::Error, fs::read_to_string, net::SocketAddr, sync::Arc};
 use tonic::{
-    transport::{Identity, Server, ServerTlsConfig},
     Status,
+    transport::{Identity, Server, ServerTlsConfig},
 };
 use tracing::{error, warn};
 mod app;

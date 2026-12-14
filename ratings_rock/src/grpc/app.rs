@@ -1,16 +1,15 @@
 use crate::{
-    conn,
+    Context, conn,
     db::{Timeframe, VoteSummary},
     grpc::populate_chart_data_with_names,
     proto::{
         app::{
-            app_server::{App, AppServer},
             GetBulkRatingsRequest, GetBulkRatingsResponse, GetRatingRequest, GetRatingResponse,
+            app_server::{App, AppServer},
         },
         common::Rating as PbRating,
     },
-    ratings::{get_snap_name, Chart, Rating},
-    Context,
+    ratings::{Chart, Rating, get_snap_name},
 };
 use std::{error::Error, sync::Arc};
 use tonic::{Request, Response, Status};
@@ -41,7 +40,9 @@ impl App for RatingService {
             return Err(Status::invalid_argument("snap id"));
         }
 
-        match VoteSummary::get_by_snap_id(&snap_id, conn!()).await {
+        // Return the connection before fetching the snap name over HTTP.
+        let summary = VoteSummary::get_by_snap_id(&snap_id, conn!()).await;
+        match summary {
             Ok(votes) => {
                 let Rating {
                     snap_id,
@@ -114,5 +115,48 @@ impl App for RatingService {
         let ratings = populate_chart_data_with_names(&self.ctx, chart.data).await?;
 
         Ok(Response::new(GetBulkRatingsResponse { ratings }))
+    }
+}
+
+#[cfg(all(test, feature = "db_tests"))]
+mod tests {
+    use super::*;
+    use crate::{Config, db::get_pool};
+    use std::time::Duration;
+    use tokio::{net::TcpListener, time::timeout};
+
+    #[tokio::test]
+    async fn get_rating_releases_connection_before_snap_store_response() {
+        let pool = get_pool().await.unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let mut config = Config::load().unwrap();
+        config.snapcraft_io_uri = format!("http://{}/", listener.local_addr().unwrap());
+        let service = RatingService {
+            ctx: Arc::new(Context::new(config).unwrap()),
+        };
+        let request = Request::new(GetRatingRequest {
+            snap_id: "pool-regression-test".into(),
+        });
+        let request_task = tokio::spawn(async move { service.get_rating(request).await });
+        let (_socket, _) = timeout(Duration::from_secs(5), listener.accept())
+            .await
+            .expect("GetRating did not start its HTTP lookup")
+            .unwrap();
+
+        // The mock server deliberately never sends a response.
+        let result = timeout(Duration::from_secs(3), async {
+            let mut connections = Vec::new();
+            for _ in 0..pool.options().get_max_connections() {
+                connections.push(pool.acquire().await.unwrap());
+            }
+        })
+        .await;
+        let was_pending = !request_task.is_finished();
+        request_task.abort();
+        assert!(
+            was_pending,
+            "GetRating finished before the pool was checked"
+        );
+        result.expect("GetRating held a DB connection while waiting for HTTP");
     }
 }

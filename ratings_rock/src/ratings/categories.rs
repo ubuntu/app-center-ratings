@@ -1,11 +1,11 @@
 //! Updating snap categories from data in snapcraft.io
 use crate::{
-    db::{set_categories_for_snap, snap_has_categories, Category},
-    ratings::{get_json, get_snap_name, Error},
-    Context,
+    Context, conn,
+    db::{Category, set_categories_for_snap, snap_has_categories},
+    ratings::{Error, get_json, get_snap_name},
 };
 use serde::Deserialize;
-use sqlx::PgConnection;
+
 use std::sync::Arc;
 use tokio::sync::Notify;
 use tracing::error;
@@ -15,15 +15,12 @@ use tracing::error;
 /// In the case where we do not have categories, we need to fetch them and store them in the DB.
 /// This is racey without coordination so we check to see if any other tasks are currently attempting
 /// this and block on them completing if they are, if not then we set up the Notify and they block on us.
-pub async fn update_categories(
-    snap_id: &str,
-    ctx: &Context,
-    conn: &mut PgConnection,
-) -> Result<(), Error> {
+pub async fn update_categories(snap_id: &str, ctx: &Context) -> Result<(), Error> {
     // If we have categories for the requested snap in place already then skip updating.
     // Eventually we will need to update and refresh categories over time but the assumption for now is
     // that snap categories do not change frequently so we do not need to eagerly update them.
-    if snap_has_categories(snap_id, conn).await? {
+    let has_categories = snap_has_categories(snap_id, conn!()).await?;
+    if has_categories {
         return Ok(());
     }
 
@@ -51,7 +48,7 @@ pub async fn update_categories(
     // blocked. Rather than attempt to retry at this stage we allow for stale category data
     // until a new task attempts to get data for the same snap.
     let base = &ctx.config.snapcraft_io_uri;
-    if let Err(e) = update_categories_inner(snap_id, base, &ctx.http_client, conn).await {
+    if let Err(e) = update_categories_inner(snap_id, base, &ctx.http_client).await {
         error!(%snap_id, "unable to update snap categories: {e}");
     }
 
@@ -69,11 +66,10 @@ async fn update_categories_inner(
     snap_id: &str,
     base: &str,
     client: &reqwest::Client,
-    conn: &mut PgConnection,
 ) -> Result<(), Error> {
     let categories = get_snap_categories(snap_id, base, client).await?;
     if !categories.is_empty() {
-        set_categories_for_snap(snap_id, categories, conn).await?;
+        set_categories_for_snap(snap_id, categories, conn!()).await?;
     }
 
     Ok(())

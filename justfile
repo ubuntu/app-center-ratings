@@ -306,6 +306,12 @@ publish:
     charmcraft upload ./app-center-ratings_amd64.charm # Revision X of ...
     charmcraft release app-center-ratings --revision=X --resource=ratings-image:1 --channel=latest/edge
 
+publish-rock: #rock
+    #!/usr/bin/env bash
+    VERSION=`yq -r '.version' ratings_rock/rockcraft.yaml`
+    multipass transfer ratings-lab:/home/ubuntu/.cache/ratings/rock-src/ratings_${VERSION}_amd64.rock ./
+    charmcraft upload-resource app-center-ratings ratings-image --image ./ratings_${VERSION}_amd64.rock
+
 # Run the whole setup locally
 local:
     just create

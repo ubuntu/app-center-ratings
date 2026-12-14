@@ -1,7 +1,7 @@
 //! Struct definitions for the charting feature for ratings.
 use crate::{
     db::{Timeframe, VoteSummary},
-    ratings::rating::{calculate_band, Rating},
+    ratings::rating::{Rating, calculate_band},
 };
 use std::cmp::Ordering;
 

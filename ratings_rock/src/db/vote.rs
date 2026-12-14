@@ -1,6 +1,7 @@
-use crate::db::{categories::Category, ClientHash, Error, Result};
+use crate::db::{ClientHash, Error, Result, categories::Category};
+#[cfg(not(feature = "skip_cache"))]
 use cached::proc_macro::cached;
-use sqlx::{types::time::OffsetDateTime, FromRow, PgConnection, QueryBuilder};
+use sqlx::{FromRow, PgConnection, QueryBuilder, types::time::OffsetDateTime};
 use tracing::error;
 
 /// A Vote, as submitted by a user

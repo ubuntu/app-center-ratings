@@ -1,5 +1,5 @@
 use crate::db::{ClientHash, Error, Result};
-use sqlx::{prelude::FromRow, types::time::OffsetDateTime, PgConnection};
+use sqlx::{PgConnection, prelude::FromRow, types::time::OffsetDateTime};
 use tracing::error;
 
 /// Information about a user who may be rating snaps.

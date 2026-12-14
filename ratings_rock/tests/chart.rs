@@ -5,7 +5,7 @@
 pub mod common;
 
 use common::{Category, TestHelper};
-use rand::{thread_rng, Rng};
+use rand::{Rng, thread_rng};
 use simple_test_case::test_case;
 
 // !! This test expects to be the only one making use of the "Development" category

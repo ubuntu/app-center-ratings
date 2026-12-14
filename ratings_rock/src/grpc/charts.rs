@@ -1,17 +1,17 @@
 use crate::{
-    conn,
+    Context, conn,
     db::{Category, Timeframe, VoteSummary},
     grpc::populate_chart_data_with_names,
     proto::{
         chart::{
-            chart_server::{self, ChartServer},
             GetChartRequest, GetChartResponse,
+            chart_server::{self, ChartServer},
         },
         common::{Rating as ProtobufRating, RatingsBand as ProtobufRatingsBand},
     },
     ratings::{Chart, Rating, RatingsBand},
-    Context,
 };
+#[cfg(not(feature = "skip_cache"))]
 use cached::proc_macro::cached;
 use std::sync::Arc;
 use tonic::{Request, Response, Status};

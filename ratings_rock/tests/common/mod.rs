@@ -1,14 +1,14 @@
 use anyhow::anyhow;
 use futures::future::join_all;
-use rand::{distributions::Alphanumeric, Rng};
+use rand::{Rng, distributions::Alphanumeric};
 use ratings::{
     jwt::JwtVerifier,
     proto::{
-        app::{app_client::AppClient, GetBulkRatingsRequest, GetRatingRequest},
-        chart::{chart_client::ChartClient, GetChartRequest, Timeframe},
+        app::{GetBulkRatingsRequest, GetRatingRequest, app_client::AppClient},
+        chart::{GetChartRequest, Timeframe, chart_client::ChartClient},
         common::ChartData,
         user::{
-            user_client::UserClient, AuthenticateRequest, GetSnapVotesRequest, Vote, VoteRequest,
+            AuthenticateRequest, GetSnapVotesRequest, Vote, VoteRequest, user_client::UserClient,
         },
     },
     ratings::Rating,
@@ -19,9 +19,9 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::fmt::Write;
 use tonic::{
+    Request,
     metadata::MetadataValue,
     transport::{Channel, Endpoint},
-    Request,
 };
 
 // re-export to simplify setting up test data in the test files

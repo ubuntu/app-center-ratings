@@ -1,5 +1,5 @@
 use crate::Config;
-use sqlx::{postgres::PgPoolOptions, Connection, PgPool};
+use sqlx::{Connection, PgPool, postgres::PgPoolOptions};
 use thiserror::Error;
 use tokio::sync::OnceCell;
 use tracing::info;
@@ -8,7 +8,7 @@ mod categories;
 mod user;
 mod vote;
 
-pub use categories::{set_categories_for_snap, snap_has_categories, Category};
+pub use categories::{Category, set_categories_for_snap, snap_has_categories};
 pub use user::User;
 pub use vote::{Timeframe, Vote, VoteSummary};
 
@@ -76,13 +76,13 @@ pub async fn get_pool() -> Result<&'static PgPool> {
 }
 
 pub async fn check_db_conn() -> Result<()> {
-    conn!().ping().await.map_err(Into::into)
+    let result = conn!().ping().await;
+    result.map_err(Into::into)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::conn;
     use sha2::{Digest, Sha256, Sha384};
     use sqlx::types::time::OffsetDateTime;
     use tracing_subscriber::EnvFilter;
@@ -212,15 +212,19 @@ mod tests {
         let snap_id = "00000000000000000000000000000001";
         let cats = vec![categories::Category::ArtAndDesign];
 
-        assert!(!categories::snap_has_categories(snap_id, conn)
-            .await
-            .unwrap());
+        assert!(
+            !categories::snap_has_categories(snap_id, conn)
+                .await
+                .unwrap()
+        );
         categories::set_categories_for_snap(snap_id, cats, conn)
             .await
             .unwrap();
-        assert!(categories::snap_has_categories(snap_id, conn)
-            .await
-            .unwrap());
+        assert!(
+            categories::snap_has_categories(snap_id, conn)
+                .await
+                .unwrap()
+        );
 
         Ok(())
     }

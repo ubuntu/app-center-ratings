@@ -1,14 +1,13 @@
 use crate::{
-    conn,
+    Context, conn,
     db::{User, Vote},
     jwt::Claims,
     proto::user::{
-        user_server::{self, UserServer},
         AuthenticateRequest, AuthenticateResponse, GetSnapVotesRequest, GetSnapVotesResponse,
         Vote as PbVote, VoteRequest,
+        user_server::{self, UserServer},
     },
-    ratings::{get_snap_name, update_categories, Error},
-    Context,
+    ratings::{Error, get_snap_name, update_categories},
 };
 use futures::future::try_join_all;
 use std::sync::Arc;
@@ -46,7 +45,8 @@ impl user_server::User for UserService {
             return Err(Status::invalid_argument(error));
         }
 
-        match User::create_or_seen(&id, conn!()).await {
+        let user = User::create_or_seen(&id, conn!()).await;
+        match user {
             Ok(user) => match self.ctx.jwt_encoder.encode(user.client_hash) {
                 Ok(token) => Ok(Response::new(AuthenticateResponse { token })),
                 Err(_) => Err(Status::internal("internal error")),
@@ -61,7 +61,8 @@ impl user_server::User for UserService {
             sub: client_hash, ..
         } = claims(&mut request);
 
-        match User::delete_by_client_hash(&client_hash, conn!()).await {
+        let result = User::delete_by_client_hash(&client_hash, conn!()).await;
+        match result {
             Ok(_) => Ok(Response::new(())),
 
             Err(e) => {
@@ -78,10 +79,9 @@ impl user_server::User for UserService {
             snap_revision,
             vote_up,
         } = request.into_inner();
-        let conn = conn!();
 
         // Ignore but log warning, it's not fatal
-        if let Err(e) = update_categories(&snap_id, &self.ctx, conn).await {
+        if let Err(e) = update_categories(&snap_id, &self.ctx).await {
             warn!("unable to update categories for snap: {e}");
         }
 
@@ -93,7 +93,8 @@ impl user_server::User for UserService {
             timestamp: OffsetDateTime::now_utc(),
         };
 
-        match vote.save_to_db(conn).await {
+        let result = vote.save_to_db(conn!()).await;
+        match result {
             Ok(_) => Ok(Response::new(())),
 
             Err(e) => {
@@ -112,14 +113,13 @@ impl user_server::User for UserService {
         } = claims(&mut request);
         let GetSnapVotesRequest { snap_id } = request.into_inner();
 
-        let conn = conn!();
-
         // Ignore but log warning, it's not fatal
-        if let Err(e) = update_categories(&snap_id, &self.ctx, conn).await {
+        if let Err(e) = update_categories(&snap_id, &self.ctx).await {
             warn!("unable to update categories for snap: {e}");
         }
 
-        match Vote::get_all_by_client_hash(&client_hash, Some(snap_id), conn).await {
+        let votes = Vote::get_all_by_client_hash(&client_hash, Some(snap_id), conn!()).await;
+        match votes {
             Ok(votes) => {
                 let votes = try_join_all(votes.into_iter().map(|vote| async {
                     let snap_name = get_snap_name(

@@ -74,7 +74,7 @@ and deployment inputs belong to the consuming operations stack, not the module.
 
 ### Required dependencies
 
-* rust and cargo >= 1.69
+* Stable Rust and Cargo, as selected by [`ratings_rock/rust-toolchain.toml`](ratings_rock/rust-toolchain.toml)
 * protobuf-compiler >= 3.21
 * docker >= 24.04
 * Docker Compose plugin >= 2.18 (`docker compose`)

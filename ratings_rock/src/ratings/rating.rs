@@ -151,7 +151,8 @@ mod tests {
 
             // As the total ratings increase, the new lower bound should be closer to the raw positive ratio.
             assert!(
-                (raw_positive_ratio - new_lower_bound).abs() <= (raw_positive_ratio - last_lower_bound).abs(),
+                (raw_positive_ratio - new_lower_bound).abs()
+                    <= (raw_positive_ratio - last_lower_bound).abs(),
                 "As the number of votes goes up, the lower bound should get closer to the raw positive ratio."
             );
 

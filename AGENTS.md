@@ -29,7 +29,7 @@ All root-level commands run from the repository root unless otherwise specified:
 
 | Tool | Where | Version |
 |------|-------|---------|
-| Rust | Host | 1.69+ (toolchain pinned in `ratings_rock/rust-toolchain.toml`) |
+| Rust | Host | See `ratings_rock/rust-toolchain.toml` |
 | charmcraft | VM | 4.5+ (`4.x/stable` channel) |
 | juju | VM | 3.6.4+ (`3.6/stable`) |
 | kubectl | Host/VM | 1.32 (`1.32/stable`) |

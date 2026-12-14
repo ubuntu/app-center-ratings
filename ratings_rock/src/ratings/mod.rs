@@ -3,11 +3,12 @@ mod categories;
 mod charts;
 mod rating;
 
+#[cfg(not(feature = "skip_cache"))]
 use cached::proc_macro::cached;
 pub use categories::update_categories;
 pub use charts::{Chart, ChartData};
-pub use rating::{calculate_band, Rating, RatingsBand};
-use serde::{de::DeserializeOwned, Deserialize};
+pub use rating::{Rating, RatingsBand, calculate_band};
+use serde::{Deserialize, de::DeserializeOwned};
 
 #[derive(thiserror::Error, Debug)]
 pub enum Error {

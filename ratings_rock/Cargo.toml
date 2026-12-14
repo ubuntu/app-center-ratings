@@ -1,8 +1,8 @@
 [package]
 name = "ratings"
-version = "0.1.0"
+version = "0.2.0"
 license = "GPL-3.0-only"
-edition = "2021"
+edition = "2024"
 
 [features]
 # Used to prevent tests that need a running DB from executing unless explicitly requested
