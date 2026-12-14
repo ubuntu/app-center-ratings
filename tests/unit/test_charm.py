@@ -360,12 +360,16 @@ def test_successful_check_needs_no_additional_tcp_probe(harness):
 
 def test_check_failure_and_recovery_events(harness):
     database(harness)
+    plan = harness.get_container_pebble_plan(SERVICE)
+    # Real Pebble serializes Go durations in canonical form; the Harness does not.
+    plan.services[SERVICE].backoff_limit = "1m0s"
     for event_name, status in [
         ("ratings_pebble_check_failed", pebble.CheckStatus.DOWN),
         ("ratings_pebble_check_recovered", pebble.CheckStatus.UP),
     ]:
         info = pebble.CheckInfo(READY_CHECK, pebble.CheckLevel.READY, status, successes=1)
         with (
+            patch.object(ops.Container, "get_plan", return_value=plan),
             patch.object(ops.Container, "get_checks", return_value={READY_CHECK: info}),
             patch.object(ops.Container, "stop") as stop,
             patch.object(ops.Container, "restart") as restart,

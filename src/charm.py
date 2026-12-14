@@ -405,7 +405,8 @@ class RatingsCharm(ops.CharmBase):
                         "environment": environment or {},
                         "on-failure": "restart" if enabled else "ignore",
                         "backoff-delay": "5s",
-                        "backoff-limit": "1m",
+                        # Match Pebble's Go duration serialization for plan comparison.
+                        "backoff-limit": "1m0s",
                     }
                 },
                 "checks": {
