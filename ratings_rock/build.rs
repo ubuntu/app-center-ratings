@@ -36,8 +36,47 @@ fn init_proto() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+fn update_rock_version() -> Result<(), Box<dyn std::error::Error>> {
+    let version = env!("CARGO_PKG_VERSION");
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("rockcraft.yaml");
+    println!("cargo:rerun-if-changed={}", manifest.display());
+
+    let original = std::fs::read_to_string(&manifest)?;
+    let mut updated = String::with_capacity(original.len());
+    let mut found = false;
+
+    // Rockcraft uses a top-level scalar version. Preserve the rest of the YAML verbatim.
+    for line in original.split_inclusive('\n') {
+        let Some(value) = line.strip_prefix("version:") else {
+            updated.push_str(line);
+            continue;
+        };
+        if found {
+            return Err(format!("Duplicate top-level version in {}", manifest.display()).into());
+        }
+        found = true;
+
+        let suffix = value.find('#').unwrap_or(value.len());
+        let (scalar, comment) = value.split_at(suffix);
+        let trimmed = scalar.trim_end();
+        updated.push_str("version: ");
+        updated.push_str(version);
+        updated.push_str(&scalar[trimmed.len()..]);
+        updated.push_str(comment);
+    }
+
+    if !found {
+        return Err(format!("Missing top-level version in {}", manifest.display()).into());
+    }
+    if updated != original {
+        std::fs::write(&manifest, updated)?;
+    }
+    Ok(())
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     init_proto()?;
+    update_rock_version()?;
 
     Ok(())
 }

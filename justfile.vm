@@ -64,6 +64,7 @@ rock:
     mkdir -p "{{ rock_source }}"
     rsync -a --delete --exclude '/.git/' --exclude '/.jj/' --exclude '/target/' --exclude '/mock_server/target/' --exclude '*.rock' --exclude '*.charm' --exclude '/.local/' "{{ repo }}/ratings_rock/" "{{ rock_source }}/"
     cd "{{ rock_source }}"
+    just build # need to update rockcraft.yaml version first
     rockcraft pack
     printf '\nRock archives are in %s; they have not been pushed to a registry or deployed.\n' "{{ rock_source }}"
 
