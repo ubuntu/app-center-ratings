@@ -35,7 +35,7 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: Check code formatting for the Mock
-        working-directory: mock_server
+        working-directory: ratings_rock/mock_server
         run: cargo fmt --all -- --check
 
       - name: Clippy lint the Rock
@@ -50,7 +50,7 @@ jobs:
         with:
           reporter: "github-pr-review"
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          workdir: mock_server
+          workdir: ratings_rock/mock_server
 
       - name: Check dependency policies
         uses: EmbarkStudios/cargo-deny-action@v2

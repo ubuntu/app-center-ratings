@@ -8,9 +8,8 @@ Start with loopback gRPC; COS Lite logging and HAProxy ingress are optional.
 This is not a production or HA deployment.
 
 **Already prepared?** Start at [Deploy Ratings and use the API](#7-deploy-ratings-and-use-the-api).
-Use the staged instructions: the current `just vm rollout` has a
-[rock build path issue](#image-registry-build-paths-and-refreshes) and expects
-an existing COS Lite deployment. If Ratings is already running, go straight to
+Use the staged instructions if you don't have COS Lite installed, since
+`just vm rollout` always attempts logging integration. If Ratings is already running, go straight to
 [host access](#host-local-grpc-smoke-check).
 
 ## Contents
@@ -297,8 +296,8 @@ It **always** attempts logging but never installs COS. For a clean VM, use the
 following stages instead, with or without COS:
 
 1. Run `just vm postgres` if you skipped [section 5](#5-database-and-optional-observability-dependencies).
-2. [Build the rock in the VM](#image-registry-build-paths-and-refreshes), then
-   return to the host. Skip this if the intended archive is already built.
+2. Run `just vm rock` to [build the rock in the VM](#image-registry-build-paths-and-refreshes).
+   Skip this if the intended archive is already built.
 3. Pack the charm, publish the image and deploy or refresh Ratings:
 
    ```sh
@@ -325,37 +324,15 @@ connectivity. Continue with the [gRPC smoke check](#host-local-grpc-smoke-check)
 
 ### Image registry, build paths, and refreshes
 
-**Current rock build caveat:** `just vm rock` copies only `ratings_rock/` to
-`~/.cache/ratings/rock-src` and runs `just build` there before `rockcraft pack`.
-The copied crate has no `justfile`, and the repository root is not an ancestor
-of that VM directory. On a clean lab the nested `just build` cannot find the
-recipe. This also affects `just rock`, `just local` and `just vm rollout`.
-Running `just vm build` first does not remove the nested call.
+From the host, run `just vm rock` (or `just rock`). The [VM recipe](../justfile.vm)
+copies only `ratings_rock/` to `~/.cache/ratings/rock-src` and runs
+`cargo build --locked --release` there with `CARGO_TARGET_DIR` set to
+`~/.cache/ratings/target`. This lets [build.rs](../ratings_rock/build.rs)
+synchronize the copied `rockcraft.yaml` version before `rockcraft pack` runs
+in the same directory. The recipe uses `rsync --delete`; do not keep work in
+that disposable source tree.
 
-For a VM-local build, open `just shell` on the host. **VM, as `ubuntu`:**
-use the same source copy but invoke Cargo directly so `build.rs` sets the
-version before packing. `rsync --delete` targets the disposable build tree;
-do not keep work there.
-
-```sh
-(
-  set -e
-  cd /home/ubuntu/app-center-ratings
-  dest="$HOME/.cache/ratings/rock-src"
-  mkdir -p "$dest"
-  rsync -a --delete --exclude '/.git/' --exclude '/.jj/' \
-    --exclude '/target/' --exclude '/mock_server/target/' \
-    --exclude '*.rock' --exclude '*.charm' --exclude '/.local/' \
-    ratings_rock/ "$dest/"
-  cd "$dest"
-  CARGO_TARGET_DIR="$HOME/.cache/ratings/target" cargo build --locked --release
-  rockcraft pack
-  ls -l ratings_*_amd64.rock
-)
-```
-
-Check that packing succeeded and note the archive name. Type `exit` to return
-to the host and [continue with the deployment stages](#roll-out-from-the-existing-environment).
+Check that packing succeeded before you [continue with deployment](#roll-out-from-the-existing-environment).
 The [rock](../ratings_rock/rockcraft.yaml) runs `/bin/ratings` as `_daemon_`
 under Pebble. Packing alone neither publishes nor deploys it.
 
@@ -705,8 +682,7 @@ the host checkout, exported kubeconfig and any local ingress files behind.
 
 - **Mount or build failures:** check `just info` and `RATINGS_VM` before
   rerunning `just create`. For craft provider issues, open a fresh VM shell
-  and inspect `lxc info` and `lxc profile show default`. For a missing justfile
-  in `rock-src`, use the [VM build instructions](#image-registry-build-paths-and-refreshes).
+  and inspect `lxc info` and `lxc profile show default`.
 - **API or export failure:** use the last `just kubeconfig` progress message
   to distinguish VM inspection from credential export. Check `just info`, VM
   `sudo -n k8s status --timeout=10s`, and host firewall/VPN access to TCP 6443.

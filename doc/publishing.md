@@ -151,10 +151,9 @@ revision and source commit; the rock version is not a Charmhub revision.
 
 If using the [Multipass lab](charming.md), `just rock` delegates to `just vm rock`.
 The [VM recipe](../justfile.vm) copies `ratings_rock/` to
-`/home/ubuntu/.cache/ratings/rock-src/` and calls `just build` there before
-`rockcraft pack`. The copy does not include the root justfile. If that step
-fails, use the direct build above; do not upload a leftover archive. After a
-successful lab build, transfer the verified archive to the publishing host.
+`/home/ubuntu/.cache/ratings/rock-src/` and runs `cargo build --locked --release`
+there before `rockcraft pack`. After a successful lab build, transfer the verified
+archive to the publishing host. Do not upload a leftover archive if the build fails.
 `just publish-rock` is **not** a build-only command: it attempts a transfer from
 `ratings-lab` and an upload. `just vm ratings-image` targets the lab registry,
 not Charmhub.

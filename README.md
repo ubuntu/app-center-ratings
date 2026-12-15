@@ -109,9 +109,9 @@ validates the root charm without adding another mount. Only an explicit host
 `RATINGS_OPERATOR_REPO` override selects and mounts a separate compatible operator
 at `/home/ubuntu/ratings-operator`. No recipe switches branches.
 
-Use the [staged lab rollout](doc/charming.md#7-deploy-ratings-and-use-the-api).
-`just vm rollout` expects an existing COS Lite deployment and its nested rock
-build [cannot find the root justfile on a clean VM](doc/charming.md#image-registry-build-paths-and-refreshes).
+`just vm rollout` expects an existing COS Lite deployment. Without COS, use the
+[staged lab rollout](doc/charming.md#7-deploy-ratings-and-use-the-api) and skip
+logging integration. `just vm rock` [builds and packs a VM-local copy](doc/charming.md#image-registry-build-paths-and-refreshes).
 Rollout can publish images and deploy or refresh applications. Keep deployment
 artifacts outside hidden folders because strictly confined Juju cannot read
 archives under `.cache`.

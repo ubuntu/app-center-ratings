@@ -20,10 +20,9 @@ repository root; `terraform/` contains the reusable application module.
 
 Follow the [Multipass lab guide](../doc/charming.md) and its
 [staged rollout](../doc/charming.md#7-deploy-ratings-and-use-the-api) with or
-without COS Lite. On a clean VM, `just vm rollout` cannot find the root
-`justfile` during the [rock build](../doc/charming.md#image-registry-build-paths-and-refreshes)
-and always attempts logging integration. Rebuild the rock for Rust or SQL
-changes. Review [migration history](../doc/database-migrations.md) before
+without COS Lite. `just vm rollout` always attempts logging integration and
+expects COS Lite to be installed. For Rust or SQL changes, [rebuild the rock](../doc/charming.md#image-registry-build-paths-and-refreshes)
+with `just vm rock`. Review [migration history](../doc/database-migrations.md) before
 starting a new binary against an existing database.
 
 For an already deployed lab, run from the repository root on the host:

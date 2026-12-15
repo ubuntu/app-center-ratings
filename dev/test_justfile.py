@@ -250,13 +250,20 @@ class JustfileTests(unittest.TestCase):
         self.assertIn("RATINGS_OPERATOR_REPO=/home/ubuntu/app-center-ratings", event["argv"])
 
     def test_vm_rock_syncs_only_application_and_packs_local_copy(self):
-        source = self.root / "rock source"
-        events = self.invoke("rock", justfile="justfile.vm", variables={"rock_source": source})
-        sync, pack = events
+        # The VM cache is outside the checkout, so no parent justfile is available.
+        cache = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="ratings cache ")))
+        source, target = cache / "rock source", cache / "target"
+        events = self.invoke("rock", justfile="justfile.vm",
+                             variables={"rock_source": source, "target_dir": target})
+        sync, build, pack = events
         self.assertEqual(sync["argv"][:3], ["rsync", "-a", "--delete"])
         self.assertEqual(sync["argv"][-2:], [f"{self.app}/", f"{source}/"])
         self.assertIn("/target/", sync["argv"])
         self.assertIn("/mock_server/target/", sync["argv"])
+        self.assertEqual(build, {
+            "argv": ["cargo", "build", "--locked", "--release"],
+            "cwd": str(source), "env": {"CARGO_TARGET_DIR": str(target)},
+        })
         self.assertEqual(pack, {"argv": ["rockcraft", "pack"], "cwd": str(source), "env": {}})
 
     def test_vm_charm_pack_uses_root_metadata_and_excludes_application_and_caches(self):
