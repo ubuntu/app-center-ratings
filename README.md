@@ -22,22 +22,24 @@ app-center-ratings/
   doc/                                   Lab, publication, deployment, and migration guides
 ```
 
-- [Rust service overview](ratings_rock/README.md) and [contributing](CONTRIBUTING.md).
-- [Local Juju lab](doc/charming.md), [Charmhub publication](doc/publishing.md),
-  [PS7 staging deployment](doc/deploy.md), and [database migrations](doc/database-migrations.md).
+- [Rust service](ratings_rock/README.md), [standalone snap packaging](ratings_rock/snap/README.md)
+  and [contributing](CONTRIBUTING.md).
+- [Local Juju lab](doc/charming.md) and [gRPC smoke check](doc/charming.md#host-local-grpc-smoke-check).
+- [Charmhub publication](doc/publishing.md) and [PS7 staging deployment](doc/deploy.md).
+- [Database migrations](doc/database-migrations.md) and [cross-model PostgreSQL](doc/postgresql-cross-model.md).
 - [Reusable Terraform module](terraform/README.md), following the
   [MediaWiki charm module layout](https://github.com/canonical/mediawiki-k8s-operator/tree/main/terraform).
   It declares only the Ratings application and exposes its relation endpoints.
   Environment-specific model lookup, credentials, state, DBaaS/PgBouncer, ingress,
   and observability remain in the consuming
   [operations stack](https://github.com/canonical/ubuntu-engineering-terraform-models/tree/main/models/ps7/desktop/k8s-stg-desktop-managed-cluster/ratings),
-  alongside the MediaWiki deployment reference; see the [staging plan](doc/plan.md).
+  (requires repository access). See the [staging plan and acceptance checklist](doc/plan.md).
 
 Run `just build`, `just test`, and Compose recipes from this root; they select
 `ratings_rock/` automatically. Manual Cargo and `rockcraft pack` commands require
 `cd ratings_rock`; charm packing and Python requirements/tox commands run here.
-`just vm rollout` uses this single checkout by default. `RATINGS_OPERATOR_REPO`
-remains an optional compatible-operator override, not a required sibling repository.
+The lab uses this single checkout by default. `RATINGS_OPERATOR_REPO` is an
+optional compatible-operator override, not a required sibling repository.
 The charm name and default archive are `app-center-ratings` and
 `app-center-ratings_amd64.charm`; the local Juju application remains `ratings`.
 
@@ -65,14 +67,15 @@ there are no separate `metadata.yaml`, `config.yaml`, or `actions.yaml` files.
 
 ## Requirements and packing
 
-- Juju **3.6.4+**, including the lab's **3.6.29**. Check start/stop support requires
-  3.6.4; the charm declares that minimum in `assumes`.
-- Charmcraft **4.5.0**, Ubuntu **24.04**, Python **3.12**, Kubernetes sidecars.
+- Juju **3.6.4+** for check start/stop support. The charm declares that minimum
+  in `assumes`.
+- Charmcraft **4.5+** on `4.x/stable`, Ubuntu **24.04**, Python **3.12**, Kubernetes sidecars.
 - The declared build/deployment platform is **amd64** only. An arm64 rock and
   additional platform declaration would be needed for arm64.
 - A compatible PostgreSQL `postgresql_client` provider, including a compatible
   PgBouncer provider in **session pooling** mode. The local lab uses PostgreSQL-k8s
-  **16/stable** via its modern `database` endpoint; PS7 uses an approved DBaaS offer.
+  **16/stable** via its modern `database` endpoint; PS7 staging uses PgBouncer
+  in the Ratings model. Only PgBouncer consumes the DBaaS offer.
   The relation must supply the requested database, credentials and primary endpoint,
   plus CA data when database TLS is enabled. The user needs schema/migration
   permissions; transaction/statement pooling is not supported (see migrations below).
@@ -89,26 +92,29 @@ charmcraft pack --platform amd64
 
 This produces **`app-center-ratings_amd64.charm`**. Repack after changing the charm.
 Normal packing uses Charmcraft's isolated build environment; it does not deploy or
-publish anything. CI packs on a disposable Ubuntu 24.04 runner using the
-Charmcraft `4.x/stable` channel and `--destructive-mode`, without machine-charm
-integration tests. Destructive mode can install build packages on that runner;
-it is not a command to run on your everyday host.
+publish anything. The [integration workflow](.github/workflows/integration_test.yaml)
+builds the charm and rock with `canonical/charm-ci` using Charmcraft `4.x/stable`.
 
 The image is **not** included in the charm archive. Deployment must supply the
-`ratings-image` OCI resource: the registry reference of the already-built rock
-that is accessible to the Kubernetes nodes. Registry/import/rollout tooling is
-outside the charm's scope and lives in the root orchestration recipes.
+`ratings-image` OCI resource. The lab publishes the rock to a VM-local registry
+and deploys by digest. For Charmhub,
+[release the charm and resource together](doc/publishing.md#4-release-an-explicit-charmresource-pair).
+The [Terraform module](terraform/README.md) selects the charm revision, not an
+independent image revision. Verify both revisions after deployment.
 
 The Multipass lab and `just vm charm-pack`, `just vm charm-test`, and
 `just vm rollout` recipes live at this repository's root. By default, `just create`
 mounts this checkout once at `/home/ubuntu/app-center-ratings`; `just operator-mount`
 validates the root charm without adding another mount. Only an explicit host
 `RATINGS_OPERATOR_REPO` override selects and mounts a separate compatible operator
-at `/home/ubuntu/ratings-operator`. No recipe switches branches. See the
-[lab guide](doc/charming.md) for registry setup, dependency models, host forwarding,
-and smoke checks. Rollout can publish images and deploy/refresh applications;
-build/test recipes alone do not. Keep deployment artifacts outside hidden
-folders because strictly confined Juju cannot read archives under `.cache`.
+at `/home/ubuntu/ratings-operator`. No recipe switches branches.
+
+Use the [staged lab rollout](doc/charming.md#7-deploy-ratings-and-use-the-api).
+`just vm rollout` expects an existing COS Lite deployment and its nested rock
+build [cannot find the root justfile on a clean VM](doc/charming.md#image-registry-build-paths-and-refreshes).
+Rollout can publish images and deploy or refresh applications. Keep deployment
+artifacts outside hidden folders because strictly confined Juju cannot read
+archives under `.cache`.
 
 ## Endpoints and configuration
 
@@ -119,10 +125,11 @@ folders because strictly confined Juju cannot read archives under `.cache`.
 | `traefik-route` | optional requires / `traefik_route`, limit 1 | Native gRPC Host routing on Traefik `websecure`, TLS termination then h2c to the Ratings Kubernetes Service |
 | `ratings-peers` | peer / `ratings_peers` | Shared JWT secret reference and rotation notification |
 
-After deployment by the rollout owner, the database relation is:
+The lab rollout creates the database relation. If it is missing, the equivalent
+command from the host is:
 
 ```sh
-juju integrate -m ratings-k8s:ratings-dev \
+just vm juju integrate -m ratings-k8s:ratings-dev \
   ratings:database postgresql:database
 ```
 
@@ -130,21 +137,18 @@ The lab's PostgreSQL application is named `postgresql`. No admin password,
 extra roles, or superuser privileges are requested. In the lab, the provider
 creates the database/user; the app owns its schema.
 
-PS7 staging instead uses an existing **DBaaS-managed SQL database**,
-`dbaas-stg-app-center-rating`. Set `database-name` before relating the application and
-use the approved staging provider/offer. The production SQL database is
-`prod-app-center-rating`, recorded for inventory/export only; it is not the
-staging connection target. SQL names are not Juju offer URLs or DBaaS service
-identifiers. The managed provider must expose a compatible `postgresql_client`
-relation and authorise this application to use that database; confirm credentials,
-TLS, network access, and migration permissions with the DBaaS owners. This charm
-does not provision a DBaaS instance or support arbitrary static connection secrets.
-A compatible PgBouncer relation is also supported with session pooling; the charm
-requests no provider-specific admin roles or direct connections.
+The [PS7 staging stack](doc/deploy.md) sets `database-name` to
+`dbaas-stg-app-center-rating` **before** relating `ratings:database` to
+`pgbouncer:database`. PgBouncer uses session pooling and consumes the DBaaS
+PostgreSQL offer on `backend-database`. Confirm provisioning, permissions, TLS
+and connectivity on both legs with operations. The [direct cross-model example](doc/postgresql-cross-model.md)
+is an alternative topology, not a second relation to add in staging. Never point
+staging at production; see the [optional restore exercise](doc/plan.md#optional-ps6-restore-exercise).
 
-For COS in the separate `cos-lite` model, offer the Loki provider's `logging`
-endpoint from that model and integrate/consume that offer at **`ratings:logging`**
-in `ratings-dev`. Use the actual Loki application and offer URL from that model.
+In the [lab with COS Lite](doc/charming.md#5-database-and-optional-observability-dependencies),
+`ratings:logging` consumes a Loki offer from the separate `cos-lite` model.
+In [PS7 staging](doc/plan.md#ingress-database-and-logging) it connects to
+`otelcol:receive-loki-logs` in the same model for forwarding to the shared aggregator.
 No metrics or tracing endpoint is advertised: Ratings has no implemented metrics
 or trace integration here. The Canonical log-forwarding library adds Juju model,
 application, unit, and charm labels and disables targets when the relation goes
@@ -178,8 +182,8 @@ Config options:
   HTTP(S) URL ending in `/`, with no credentials, query, or fragment. Requests
   from the service go to that URL: the default requires network access to the
   public Snap Store. On models that use an egress proxy, the charm forwards
-  non-empty `juju-http-proxy`, `juju-https-proxy`, and `juju-no-proxy` settings
-  to the workload as `HTTP_PROXY`, `HTTPS_PROXY`, and `NO_PROXY`. Proxy changes
+  non-empty `JUJU_CHARM_HTTP_PROXY`, `JUJU_CHARM_HTTPS_PROXY` and `JUJU_CHARM_NO_PROXY`
+  values to the workload as `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY`. Proxy changes
   restart the workload on reconciliation.
 - `rust-log`: defaults to `info,sqlx=warn,hyper=warn,reqwest=warn`, passed as
   `RUST_LOG`. Non-empty single-line Rust EnvFilter directives are supported.
@@ -234,7 +238,7 @@ native gRPC client
 `backend-protocol=https`, `paths=/`, and `allow-http=false`. The edge terminates
 client TLS and establishes a separate TLS connection to Traefik, negotiating
 HTTP/2 on both hops; this is **not TCP/SNI passthrough**. Traefik's server CA must
-be transferred to the edge for backend trust. The pinned HAProxy 551 verifies the
+be transferred to the edge for backend trust. The lab's HAProxy 551 verifies the
 backend CA but does not render backend SNI or hostname verification; account for
 that upstream limitation in the trust boundary.
 
@@ -245,28 +249,15 @@ must trust its public-facing certificate, and Traefik must resolve and reach
 Traefik and Ratings in the **same Kubernetes model/namespace**. A relation alone
 cannot provide cross-namespace/cluster DNS, routing or network-policy access.
 
-Once the deployment owner has supplied the stack, the **lab** relation/config
-example (Ratings app `ratings`, existing Traefik app `traefik` in `ratings-dev`) is:
+For the [opt-in lab edge](doc/charming.md#opt-in-haproxy-edge-ingress-same-stack-as-ps7),
+the helper sets `external-hostname=ratings.localhost` and relates
+`ratings:traefik-route` to `traefik:traefik-route` in `ratings-dev`. Test through
+`ratings.localhost:8443` with the lab edge CA.
 
-```sh
-juju config -m ratings-k8s:ratings-dev ratings external-hostname=ratings.localhost
-juju integrate -m ratings-k8s:ratings-dev ratings:traefik-route traefik:traefik-route
-```
-
-For **PS7 staging**, replace `PS7_CONTROLLER:STAGING_MODEL` with the approved
-controller/model and `traefik` with the deployment's existing, reachable provider
-in the same model/namespace. Keep the HAProxy host route, DNS, edge certificate,
-and Traefik certificate aligned with `ratings.staging.ubuntu.com`. The operations
-Terraform owns these settings and relations; the commands below illustrate the
-contract, not an alternative to its reviewed apply workflow:
-
-```sh
-juju config -m PS7_CONTROLLER:STAGING_MODEL ratings \
-  external-hostname=ratings.staging.ubuntu.com
-juju integrate -m PS7_CONTROLLER:STAGING_MODEL ratings:traefik-route traefik:traefik-route
-```
-
-These are configuration examples, **not live-validated ingress deployments**.
+For [PS7 staging](doc/deploy.md#3-review-apply-and-verify-the-staging-change),
+operations Terraform owns these settings and relations. Verify the public
+edge at `ratings.staging.ubuntu.com:443` with its trusted CA, not the lab CA.
+Do not apply lab commands to staging.
 The charm does not deploy HAProxy/Traefik, allocate addresses, publish DNS, issue
 certificates or configure client trust. The empty `tls` map enables TLS termination
 on Traefik; certificate provisioning/default-certificate selection is external.
@@ -277,8 +268,8 @@ Only the leader writes application routing data; followers still validate config
 
 ### TLS scope
 
-The Ratings **gRPC listener remains plaintext in all environments**, including
-PS7. `APP_TLS_KEY_PATH` and `APP_TLS_KEYCHAIN_PATH` are left unset. Port **8080/TCP**
+The charm keeps the **gRPC listener plaintext** in both the lab and PS7.
+`APP_TLS_KEY_PATH` and `APP_TLS_KEYCHAIN_PATH` are left unset. Port **8080/TCP**
 is opened using `unit.set_ports(8080)`; that alone does not create external ingress
 or imply TLS. Optional ingress protects the client-to-Traefik path as deployed
 above, but the **final Traefik-to-Ratings hop is plaintext h2c**, not end-to-end TLS.
@@ -311,13 +302,14 @@ configuration hooks reuse it. The leader also recovers the existing labelled
 secret if publication was interrupted. A missing *published* secret is never
 silently regenerated.
 
-Run the action on the **current leader** to rotate deliberately:
+To rotate deliberately in the [lab](doc/charming.md#scaling-and-jwt-rotation),
+run the action on the **current leader** from the host:
 
 ```sh
-juju run -m ratings-k8s:ratings-dev ratings/0 rotate-jwt-secret
+just vm juju run -m ratings-k8s:ratings-dev ratings/leader rotate-jwt-secret
 ```
 
-Replace `ratings/0` with the leader if necessary. The action returns only
+The action returns only
 `rotated: true`, not the secret. It updates the existing secret and peer generation
 marker; the leader reconciles immediately and other units restart as peer changes
 propagate. Application secret owners do not receive Juju `secret-changed`, so
@@ -442,20 +434,16 @@ python3 -m venv .venv
 .venv/bin/python -m pip check
 ```
 
-The preserved `.venv` has moved from `charm/.venv` to the repository root.
-Virtual environments are not relocatable: activation scripts and executable
-shebangs may still contain the old absolute path. If using `source .venv/bin/activate`,
-recreate the environment first (for example, `python3 -m venv --clear .venv`, then
-reinstall `requirements-dev.txt`); moving it alone does not repair those paths.
-Run optional `tox -e lint,unit` from the root, using the root `tox.ini` and locks.
+Alternatively, run `tox -e lint,unit` from the root using the same dependency locks.
 
 The offline suite targets **99% charm-code coverage**. It includes immutable
 database-name guards before the relation library's eager writes,
 standard-Base64 JWT creation/rotation, zero/unknown
 success counts with successful, refused, and timed-out TCP probes, non-UP checks,
 check events without service restarts, and readiness reset after restart.
-The [charm checks workflow](.github/workflows/charm-build.yaml) runs these offline
-tests, Ruff lint/format checks, and integration-helper/configuration checks.
+The [Tests workflow](.github/workflows/test.yaml) calls Canonical's reusable
+operator tests on pull requests and merge groups. See [tox.ini](tox.ini) for
+the local lint and unit commands.
 The separate [integration workflow](.github/workflows/integration_test.yaml)
 uses pinned **canonical/charm-ci v1.0.2**, following the MediaWiki workflow:
 
@@ -476,10 +464,11 @@ It does **not** upload to Charmhub, release channels, or deploy to staging. See 
 and non-live validation commands. Ingress, observability, scaling, and upgrade
 behaviour are not covered by this initial smoke test.
 
-The separate [Rust CI workflow](.github/workflows/ci.yaml) still runs Compose
-workload tests from `ratings_rock/` and has an explicitly gated, resource-only
-rock-publication job; see [publishing](doc/publishing.md). Optional `tox` commands
-use the corresponding locked dependencies; see [CONTRIBUTING.md](CONTRIBUTING.md).
+The [Rust CI workflow](.github/workflows/ci.yaml) runs Compose workload tests
+and has a gated job that uploads the rock **without releasing it**. The separate
+[Publish to edge workflow](.github/workflows/publish_charm.yaml) targets `1.46/edge`,
+while the staging stack selects `latest/edge`. [Check the track and release](doc/deploy.md#2-verify-the-charmhub-release)
+before applying the operations stack. Neither workflow deploys staging.
 
 The Harness tests run **offline after dependency installation**, using the real
 vendored libraries and fake Juju/Pebble/database data. They cover provisioning,
