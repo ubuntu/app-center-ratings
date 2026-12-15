@@ -22,8 +22,8 @@ envy = "0.4"
 futures = "0.3"
 http = "1.1.0"
 jsonwebtoken = "9.2"
-prost = "0.13.3"
-prost-types = "0.13.3"
+prost = "0.14.6"
+prost-types = "0.14.6"
 reqwest = "0.12"
 secrecy = { version = "0.8.0", features = ["serde"] }
 serde = { version = "1.0", features = ["derive"] }
@@ -33,8 +33,8 @@ strum = { version = "0.26.3", features = ["derive"] }
 thiserror = "1.0.64"
 time = "0.3"
 tokio = { version = "1.40.0", features = ["full"] }
-tonic = { version = "0.12.2", features = ["tls"] }
-tonic-reflection = "0.12.2"
+tonic = { version = "0.14.10", features = ["tls-ring"] }
+tonic-prost = "0.14.10"
 tower = "0.5.1"
 tracing = "0.1.40"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
@@ -47,7 +47,7 @@ sha2 = "0.10"
 simple_test_case = "1.2.0"
 
 [build-dependencies]
-tonic-build = { version = "0.11", features = ["prost"] }
+tonic-prost-build = "0.14.10"
 
 [profile.release]
 opt-level = 3

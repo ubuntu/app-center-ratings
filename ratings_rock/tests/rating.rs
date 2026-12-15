@@ -18,7 +18,7 @@ async fn get_bulk_ratings_success() -> anyhow::Result<()> {
 
     let chart_data_1 = ratings
         .iter()
-        .find(|cd| cd.rating.as_ref().map_or(false, |r| r.snap_id == snap_id_1))
+        .find(|cd| cd.rating.as_ref().is_some_and(|r| r.snap_id == snap_id_1))
         .expect("Chart data for snap_id_1 not found");
 
     let rating_1 = chart_data_1.rating.as_ref().unwrap();
@@ -27,7 +27,7 @@ async fn get_bulk_ratings_success() -> anyhow::Result<()> {
 
     let chart_data_2 = ratings
         .iter()
-        .find(|cd| cd.rating.as_ref().map_or(false, |r| r.snap_id == snap_id_2))
+        .find(|cd| cd.rating.as_ref().is_some_and(|r| r.snap_id == snap_id_2))
         .expect("Chart data for snap_id_2 not found");
 
     let rating_2 = chart_data_2.rating.as_ref().unwrap();

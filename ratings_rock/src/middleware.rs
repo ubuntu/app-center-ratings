@@ -1,20 +1,15 @@
 //! A custom Tower [Layer] for validating jwt tokens and attaching the decoded claim to incoming
 //! requests.
-use crate::jwt::JwtVerifier;
-use http::{Request, Response};
+use crate::jwt::{Claims, JwtVerifier};
+use futures::future::Either;
+use http::{HeaderMap, Request, Response, header::AUTHORIZATION};
 use std::{
-    error::Error,
-    future::Future,
-    mem::replace,
-    pin::Pin,
+    future::{Ready, ready},
     sync::Arc,
     task::{Context, Poll},
 };
 use tonic::Status;
 use tower::{Layer, Service};
-
-type BoxFuture<T> = Pin<Box<dyn Future<Output = T> + Send + 'static>>;
-type BoxError = Box<dyn Error + Send + Sync>;
 
 /// The paths which are accessible without authentication
 pub const PUBLIC_PATHS: [&str; 1] = ["ratings.features.user.User/Authenticate"];
@@ -49,55 +44,71 @@ pub struct AuthMiddleware<S> {
     verifier: Arc<JwtVerifier>,
 }
 
-// Helper for constructing the boxed errors we need to return from the Layer implementation below
-macro_rules! unauthenticated {
-    ($msg:expr) => {
-        Box::pin(async move { Err(Box::new(Status::unauthenticated($msg)) as BoxError) })
-    };
+impl<S> AuthMiddleware<S> {
+    fn authenticate(&self, headers: &HeaderMap) -> Result<Claims, Status> {
+        let header = headers
+            .get(AUTHORIZATION)
+            .ok_or_else(|| Status::unauthenticated("missing auth header"))?
+            .to_str()
+            .map_err(|_| Status::unauthenticated("malformed auth header"))?;
+        let mut parts = header.split_whitespace();
+        let (Some(_), Some(token), None) = (parts.next(), parts.next(), parts.next()) else {
+            return Err(Status::unauthenticated("malformed auth header"));
+        };
+        self.verifier
+            .decode(token)
+            .map_err(|_| Status::unauthenticated("invalid auth header"))
+    }
 }
-
-// The implementation here is based on the example provided by Tonic but with some type aliases and
-// simplifying of a few of the generics to tailor things to our use case.
-//
-//   https://github.com/hyperium/tonic/blob/master/examples/src/tower/server.rs
 impl<S, T, U> Service<Request<T>> for AuthMiddleware<S>
 where
-    S: Service<Request<T>, Response = Response<U>, Error = BoxError> + Clone + Send + 'static,
-    S::Future: Send + 'static,
-    T: Send + 'static,
+    S: Service<Request<T>, Response = Response<U>>,
+    U: Default,
 {
     type Response = Response<U>;
-    type Error = BoxError;
-    type Future = BoxFuture<Result<Self::Response, Self::Error>>;
+    type Error = S::Error;
+    type Future = Either<S::Future, Ready<Result<Self::Response, Self::Error>>>;
 
     fn poll_ready(&mut self, cx: &mut Context<'_>) -> Poll<Result<(), Self::Error>> {
         self.inner.poll_ready(cx)
     }
 
     fn call(&mut self, mut req: Request<T>) -> Self::Future {
-        // See: https://docs.rs/tower/latest/tower/trait.Service.html#be-careful-when-cloning-inner-services
-        let clone = self.inner.clone();
-        let mut inner = replace(&mut self.inner, clone);
-
         if !PUBLIC_PATHS.iter().any(|s| req.uri().path().ends_with(s)) {
-            let header = match req.headers().get("authorization") {
-                Some(h) => h.to_str().unwrap(),
-                None => return unauthenticated!("missing auth header"),
-            };
-
-            let parts: Vec<&str> = header.split_whitespace().collect();
-            if parts.len() != 2 {
-                return unauthenticated!("malformed auth header");
-            }
-
-            match self.verifier.decode(parts[1]) {
+            match self.authenticate(req.headers()) {
                 Ok(claims) => {
                     req.extensions_mut().insert(claims);
                 }
-                Err(_) => return unauthenticated!("invalid auth header"),
+                // Authentication failures are gRPC responses, not Tower transport errors.
+                Err(status) => return Either::Right(ready(Ok(status.into_http()))),
             }
         }
 
-        Box::pin(async move { inner.call(req).await })
+        Either::Left(self.inner.call(req))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tonic::{Code, body::Body, service::Routes};
+
+    #[tokio::test]
+    async fn auth_failures_return_grpc_status_instead_of_transport_errors() {
+        let verifier = JwtVerifier::from_secret(&"dGVzdA==".parse().unwrap()).unwrap();
+        let mut service = AuthLayer::new(verifier).layer(Routes::default());
+
+        for header in [None, Some("Bearer"), Some("Bearer invalid")] {
+            let mut request = Request::post("/ratings.features.app.App/GetRating");
+            if let Some(value) = header {
+                request = request.header(AUTHORIZATION, value);
+            }
+            let response = service
+                .call(request.body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            let status = Status::from_header_map(response.headers()).unwrap();
+            assert_eq!(status.code(), Code::Unauthenticated);
+        }
     }
 }

@@ -17,7 +17,7 @@ fn init_proto() -> Result<(), Box<dyn std::error::Error>> {
         "proto/ratings_features_common.proto",
     ];
 
-    tonic_build::configure()
+    tonic_prost_build::configure()
         .protoc_arg("--experimental_allow_proto3_optional") // needed to run on GHA because it's jammy
         .build_server(true)
         .file_descriptor_set_path(descriptor_set_path)
@@ -27,7 +27,7 @@ fn init_proto() -> Result<(), Box<dyn std::error::Error>> {
             "Category",
             r#"#[strum(serialize_all = "kebab_case", ascii_case_insensitive)]"#,
         )
-        .compile(files, &["proto"])?;
+        .compile_protos(files, &["proto"])?;
 
     if std::env::var("SKIP_CACHE").is_ok() {
         println!("cargo:rustc-cfg=feature=\"skip_cache\"");
