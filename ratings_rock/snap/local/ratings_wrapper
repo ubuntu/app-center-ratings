@@ -1,9 +1,12 @@
 #!/bin/sh
 
-export APP_JWT_SECRET="$(snapctl get app-jwt-secret)"
-export APP_LOG_LEVEL="$(snapctl get app-log-level)"
-export APP_POSTGRES_URI="$(snapctl get app-postgres-uri)"
-export APP_MIGRATION_POSTGRES_URI="$(snapctl get app-migration-postgres-uri)"
-export APP_ENV="$(snapctl get app-env)"
+set -eu
 
-exec $SNAP/bin/ratings
+APP_JWT_SECRET="$(snapctl get app-jwt-secret)"
+APP_LOG_LEVEL="$(snapctl get app-log-level)"
+APP_POSTGRES_URI="$(snapctl get app-postgres-uri)"
+APP_MIGRATION_POSTGRES_URI="$(snapctl get app-migration-postgres-uri)"
+APP_ENV="$(snapctl get app-env)"
+export APP_JWT_SECRET APP_LOG_LEVEL APP_POSTGRES_URI APP_MIGRATION_POSTGRES_URI APP_ENV
+
+exec "$SNAP/bin/ratings"

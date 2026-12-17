@@ -12,10 +12,6 @@ if [ -z "$app_log_level" ]; then
     snapctl set app-log-level=info
 fi
 
-app_postgres_uri="$(snapctl get app-postgres-uri)"
-
-app_migration_postgres_uri="$(snapctl get app-migration-postgres-uri)"
-
 app_env="$(snapctl get app-env)"
 if [ -z "$app_env" ]; then
     snapctl set app-env=dev
