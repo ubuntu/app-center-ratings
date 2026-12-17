@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 Canonical Ltd.
+# See LICENSE file for licensing details.
+
 # /// script
 # requires-python = ">=3.10"
 # dependencies = ["grpcio==1.76.0", "grpcio-tools==1.76.0"]

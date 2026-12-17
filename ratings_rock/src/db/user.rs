@@ -1,3 +1,6 @@
+// Copyright 2024 Canonical Ltd.
+// See LICENSE file for licensing details.
+
 use crate::db::{ClientHash, Error, Result};
 use sqlx::{PgConnection, prelude::FromRow, types::time::OffsetDateTime};
 use tracing::error;

@@ -1,3 +1,6 @@
+# Copyright 2026 Canonical Ltd.
+# See LICENSE file for licensing details.
+
 """Host ingress tests: all Multipass, SSH, and TLS commands are mocked."""
 
 import json

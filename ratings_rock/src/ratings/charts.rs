@@ -1,3 +1,6 @@
+// Copyright 2024 Canonical Ltd.
+// See LICENSE file for licensing details.
+
 //! Struct definitions for the charting feature for ratings.
 use crate::{
     db::{Timeframe, VoteSummary},

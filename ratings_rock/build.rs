@@ -1,3 +1,6 @@
+// Copyright 2023 Canonical Ltd.
+// See LICENSE file for licensing details.
+
 use std::path::Path;
 
 fn init_proto() -> Result<(), Box<dyn std::error::Error>> {

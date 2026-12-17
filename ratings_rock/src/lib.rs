@@ -1,3 +1,6 @@
+// Copyright 2024 Canonical Ltd.
+// See LICENSE file for licensing details.
+
 pub mod config;
 pub mod context;
 pub mod db;

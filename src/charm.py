@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 Canonical Ltd.
+# See LICENSE file for licensing details.
+
 """Ratings Kubernetes sidecar operator; database credentials are not persisted by the charm."""
 
 import base64

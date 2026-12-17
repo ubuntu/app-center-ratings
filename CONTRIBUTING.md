@@ -265,6 +265,12 @@ For more information on writing Rust tests, the following likes are useful:
 
 This project follow the [rust style-guide](https://doc.rust-lang.org/1.0.0/style/README.html).
 
+Handwritten Rust and Python files use a two-line header: `Copyright YYYY Canonical Ltd.`
+followed by `See LICENSE file for licensing details.` Keep any shebang on the first line.
+Run `license-eye header check` from the repository root to check the headers using
+[`.licenserc.yaml`](.licenserc.yaml). The generated Prost bindings are excluded;
+vendored charm libraries are checked against their original notices and must not be edited.
+
 ## Contributor License Agreement
 
 It is required to sign the [Contributor License Agreement](https://ubuntu.com/legal/contributors)

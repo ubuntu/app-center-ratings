@@ -1,3 +1,6 @@
+// Copyright 2024 Canonical Ltd.
+// See LICENSE file for licensing details.
+
 //! Business logic building on top of the db layer
 mod categories;
 mod charts;

@@ -1,3 +1,6 @@
+# Copyright 2026 Canonical Ltd.
+# See LICENSE file for licensing details.
+
 """Offline lifecycle tests using real Canonical libraries and Juju/Pebble Harness fakes."""
 
 import base64

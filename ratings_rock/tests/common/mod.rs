@@ -1,3 +1,6 @@
+// Copyright 2024 Canonical Ltd.
+// See LICENSE file for licensing details.
+
 use anyhow::anyhow;
 use futures::future::join_all;
 use rand::{Rng, distributions::Alphanumeric};

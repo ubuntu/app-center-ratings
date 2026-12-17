@@ -1,3 +1,6 @@
+// Copyright 2023 Canonical Ltd.
+// See LICENSE file for licensing details.
+
 //! Calculations around snap ratings based on received votes
 use crate::db::VoteSummary;
 

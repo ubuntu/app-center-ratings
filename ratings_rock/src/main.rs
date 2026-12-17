@@ -1,3 +1,6 @@
+// Copyright 2024 Canonical Ltd.
+// See LICENSE file for licensing details.
+
 use ratings::{Config, Context, db::check_db_conn, grpc::run_server};
 use std::{backtrace::Backtrace, io::stdout, panic};
 use tracing::{info, subscriber::set_global_default};

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 Canonical Ltd.
+# See LICENSE file for licensing details.
+
 """Opt-in, local-only HAProxy -> Traefik -> Ratings lab. No production offers."""
 
 import argparse

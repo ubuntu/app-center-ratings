@@ -1,3 +1,6 @@
+// Copyright 2024 Canonical Ltd.
+// See LICENSE file for licensing details.
+
 //! Updating snap categories from data in snapcraft.io
 use crate::{
     Context, conn,

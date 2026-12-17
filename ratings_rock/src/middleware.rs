@@ -1,3 +1,6 @@
+// Copyright 2024 Canonical Ltd.
+// See LICENSE file for licensing details.
+
 //! A custom Tower [Layer] for validating jwt tokens and attaching the decoded claim to incoming
 //! requests.
 use crate::jwt::{Claims, JwtVerifier};

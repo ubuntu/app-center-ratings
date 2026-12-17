@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 Canonical Ltd.
+# See LICENSE file for licensing details.
+
 """Single-node Juju lab orchestration. Never reads or prints application credentials."""
 
 import argparse

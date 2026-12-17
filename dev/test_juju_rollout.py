@@ -1,3 +1,6 @@
+# Copyright 2026 Canonical Ltd.
+# See LICENSE file for licensing details.
+
 """Offline regression tests; never invoke Juju, a registry, or a VM."""
 
 import hashlib

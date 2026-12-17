@@ -1,3 +1,6 @@
+// Copyright 2024 Canonical Ltd.
+// See LICENSE file for licensing details.
+
 // NOTE: this is not at all ideal, but in order to get tests around charts to work we need
 //       to be able to control the set of snaps that are in a given category. If tests start
 //       failing when you are adding new test cases then double check that you are not

@@ -1,3 +1,6 @@
+// Copyright 2023 Canonical Ltd.
+// See LICENSE file for licensing details.
+
 //! Application level context & state
 use crate::{
     config::Config,

@@ -1,3 +1,6 @@
+// Copyright 2024 Canonical Ltd.
+// See LICENSE file for licensing details.
+
 use crate::db::Result;
 use sqlx::{PgConnection, Postgres, QueryBuilder};
 

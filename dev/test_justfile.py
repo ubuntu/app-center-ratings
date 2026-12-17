@@ -1,3 +1,6 @@
+# Copyright 2026 Canonical Ltd.
+# See LICENSE file for licensing details.
+
 """Run the real just against temporary fixtures; never use live Docker/Cargo/VMs."""
 
 import json

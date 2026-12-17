@@ -1,3 +1,6 @@
+# Copyright 2026 Canonical Ltd.
+# See LICENSE file for licensing details.
+
 """Offline channel-selection checks; do not install gRPC or invoke a real RPC."""
 
 import importlib.util

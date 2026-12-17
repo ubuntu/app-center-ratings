@@ -1,3 +1,6 @@
+# Copyright 2026 Canonical Ltd.
+# See LICENSE file for licensing details.
+
 """Offline ingress topology and failure regression tests. Never contact a controller."""
 
 import copy

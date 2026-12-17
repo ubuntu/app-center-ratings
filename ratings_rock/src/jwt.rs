@@ -1,3 +1,6 @@
+// Copyright 2023 Canonical Ltd.
+// See LICENSE file for licensing details.
+
 use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation};
 use secrecy::{ExposeSecret, SecretString};
 use serde::{Deserialize, Serialize};

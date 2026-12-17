@@ -1,3 +1,6 @@
+// Copyright 2024 Canonical Ltd.
+// See LICENSE file for licensing details.
+
 use crate::Config;
 use sqlx::{Connection, PgPool, postgres::PgPoolOptions};
 use std::time::Instant;
