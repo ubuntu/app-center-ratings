@@ -72,6 +72,8 @@ jobs:
       - uses: actions/checkout@v7
 
       - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: ratings_rock/Cargo.toml
 
   publish:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
