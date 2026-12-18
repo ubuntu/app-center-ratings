@@ -8,6 +8,12 @@ warn-timeout: 5m
 backends:
   integration-test:
     type: integration-test
+    # Backend failures happen before the smoke test can collect diagnostics.
+    debug: |
+      uname -r
+      timeout 15s microk8s kubectl --request-timeout=5s get nodes,pods,pvc -A || true
+      timeout 10s journalctl -k -b --no-pager -n 3 \
+        --grep='apparmor="DENIED".*class="net".*profile="cri-containerd\.apparmor\.d"' || true
     systems:
       - ubuntu-24.04:
           runner: [ubuntu-24.04]

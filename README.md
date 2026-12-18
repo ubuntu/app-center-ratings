@@ -451,7 +451,7 @@ uses pinned **canonical/charm-ci v1.0.2**, following the MediaWiki workflow:
   `ratings_rock/` rock, mapped to its `ratings-image` resource.
 - `upload-image: artifact` transfers the `.rock` through Actions artifacts, not
   GHCR. opcli pushes it to a disposable cluster's local OCI registry for Juju.
-- Root `concierge.yaml` provisions Ubuntu 24.04/MicroK8s `1.32-strict/stable`
+- Root `concierge.yaml` provisions Ubuntu 24.04/MicroK8s `1.34-strict/stable`
   with Juju `3.6/stable`; it does not use the Multipass lab configuration.
 - `spread.yaml` discovers `tests/integration/test_smoke.py` and runs the locked
   `tox -e integration` environment. It deploys the built charm/rock and PostgreSQL

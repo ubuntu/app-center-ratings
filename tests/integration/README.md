@@ -22,8 +22,11 @@ JWT rotation, TLS/ingress, scaling, and upgrades are outside this smoke suite.
 - A provisioned local MicroK8s cloud named `microk8s`, an available Juju
   controller for it, Juju >= 3.6.4, and usable `microk8s kubectl` on `PATH`.
   The intended CI host is Ubuntu 24.04 with MicroK8s
-  `1.32-strict/stable` and Juju `3.6/stable`. MicroK8s needs DNS, storage,
+  `1.34-strict/stable` and Juju `3.6/stable`. MicroK8s needs DNS, storage,
   RBAC, and the local registry enabled; the test user must have access.
+  On GitHub runner kernels, [older strict tracks](https://github.com/canonical/concierge/pull/267)
+  can block the hostpath provisioner from reaching the Kubernetes API. This
+  leaves the Juju controller's storage claim and pod `Pending` during bootstrap.
 - `build/artifacts.build.yaml` must describe a single locally available charm
   and the built rock pushed to the node-accessible local registry by
   `opcli artifacts push-images --missing-registry deploy`. CI uses

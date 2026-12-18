@@ -342,6 +342,15 @@ def test_registry_push_updates_plugin_resource(localized_manifest, monkeypatch):
     assert yaml_io.load_artifacts_build(localized_manifest).rocks[0].builds[0].file
 
 
+def test_ci_microk8s_supports_runner_apparmor():
+    channel = yaml_io.load_yaml(ROOT / "concierge.yaml")["providers"]["microk8s"]["channel"]
+    version, suffix = channel.split("-", 1)
+    assert suffix == "strict/stable"
+    assert tuple(map(int, version.split("."))) >= (1, 34), (
+        "Older strict tracks deny the hostpath provisioner sockets on GitHub runners"
+    )
+
+
 def test_opcli_microk8s_selection_is_bounded(monkeypatch):
     monkeypatch.setattr(
         provision.shutil, "which", lambda name: name if name == "microk8s" else None
