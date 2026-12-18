@@ -1,0 +1,25 @@
+# Copyright 2026 Canonical Ltd.
+# See LICENSE file for licensing details.
+# Disposable integration-test environment; the Multipass lab uses dev/concierge.yaml.
+
+juju:
+  channel: 3.6/stable
+  model-defaults:
+    test-mode: "true"
+    automatically-retry-hooks: "true"
+
+providers:
+  microk8s:
+    enable: true
+    # Older strict tracks block hostpath-provisioner sockets on GitHub runner kernels.
+    # https://github.com/canonical/concierge/pull/267
+    channel: 1.34-strict/stable
+    bootstrap: true
+    addons:
+      - hostpath-storage
+      - dns
+      - rbac
+
+host:
+  packages:
+    - skopeo

@@ -1,0 +1,31 @@
+header:
+  - license: &repo-notice
+      copyright-owner: Canonical Ltd.
+      content: |
+        Copyright [year] [owner]
+        See LICENSE file for licensing details.
+      pattern: |
+        Copyright \d{4} Canonical Ltd\.
+        See LICENSE file for licensing details\.
+    paths:
+      - '**/*.rs'
+      - '**/*.py'
+    paths-ignore:
+      # Prost overwrites these bindings; src/proto/mod.rs is handwritten.
+      - 'ratings_rock/src/proto/ratings.features.*.rs'
+      # These libraries are checked below using their unmodified upstream notices.
+      - 'lib/charms/loki_k8s/v1/loki_push_api.py'
+      - 'lib/charms/traefik_k8s/v0/traefik_route.py'
+      - 'lib/charms/data_platform_libs/v1/data_interfaces.py'
+
+  - license: *repo-notice
+    paths:
+      - 'lib/charms/loki_k8s/v1/loki_push_api.py'
+      - 'lib/charms/traefik_k8s/v0/traefik_route.py'
+
+  - license:
+      spdx-id: Apache-2.0
+      copyright-owner: Canonical Ltd.
+      copyright-year: '2025'
+    paths:
+      - 'lib/charms/data_platform_libs/v1/data_interfaces.py'

@@ -1,0 +1,18 @@
+#!/bin/sh
+
+set -eu
+
+app_jwt_secret="$(snapctl get app-jwt-secret)"
+if [ -z "$app_jwt_secret" ]; then
+    snapctl set app-jwt-secret="$(head -c30 /dev/urandom | base64 -w0)"
+fi
+
+app_log_level="$(snapctl get app-log-level)"
+if [ -z "$app_log_level" ]; then
+    snapctl set app-log-level=info
+fi
+
+app_env="$(snapctl get app-env)"
+if [ -z "$app_env" ]; then
+    snapctl set app-env=dev
+fi
